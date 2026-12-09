@@ -1,0 +1,411 @@
+================================================================================
+         پرامپت کامل صداگذاری، گوینده‌ی مرد و افکت‌های صوتی بازی
+                        «شوالیه‌ی سایه» (Shadow Knight)
+                          Package: shadowknight.game
+================================================================================
+
+راهنمای فنی خروجی‌ها (برای اضافه کردن مستقیم به app/src/main/res/raw/):
+- فرمت پیشنهادی: .ogg (کم‌حجم و استاندارد اندروید) یا .wav / .mp3
+- نرخ نمونه‌برداری: 44100 Hz
+- نام فایل‌ها: فقط حروف کوچک انگلیسی، عدد و زیرخط (_) — بدون فاصله و حروف فارسی
+- ابزارهای پیشنهادی:
+  * صدای گوینده (فارسی): ElevenLabs (Multilingual v2 / Voice Design)، Google Gemini TTS، OpenAI TTS
+  * افکت‌های صوتی (SFX): ElevenLabs Sound Effects، Stable Audio، AudioGen، Adobe Firefly Audio
+  * موسیقی و فضای محیطی: Suno، Udio، Stable Audio
+
+
+================================================================================
+بخش ۱: پرامپت ساخت صدای گوینده‌ی مرد (راوی تاریک و حماسی)
+================================================================================
+
+[پرامپت انگلیسی برای طراحی/انتخاب صدا — Voice Design Prompt]
+Deep, resonant, gravelly baritone male narrator voice in his late 30s to mid 40s, dark fantasy cinematic trailer style. Calm, commanding, mysterious, and slightly ominous tone with subtle rasp and weight behind every word. Slow, deliberate pacing with natural dramatic pauses, low breathy gravitas, studio-quality close-mic condenser warmth, minimal subtle dark hall reverb, zero cheerfulness, zero cartoon exaggeration, speaking fluent natural Persian (Farsi) with crisp theatrical articulation.
+
+[تنظیمات پیشنهادی ElevenLabs / ابزارهای TTS]
+- Stability: 0.45 - 0.55 (برای حس سینمایی و طبیعی بدون رباتیک شدن)
+- Similarity / Clarity: 0.75 - 0.85
+- Style Exaggeration: 0.30 - 0.45
+- Speed / Pacing: 0.88x - 0.94x (کمی آهسته و سنگین)
+- Post-EQ پیشنهادی: +2dB روی فرکانس 110Hz (بم و سینه)، +1.5dB روی 3.5kHz (وضوح بیان)، Reverb بسیار ملایم (Wet 10% - 14%, Decay 1.6s)
+
+[پرامپت فارسی برای راهنمای لحن (مناسب Gemini TTS یا دوبلور واقعی)]
+با صدای مردانه‌ی بم، سنگین، خش‌دار ملایم و بسیار جدی (حدود ۴۰ ساله، سبک تریلر بازی‌های دارک فانتزی) بخوان. لحن آرام، مرموز، باصلابت و کمی تهدیدآمیز باشد؛ بدون هیجان مصنوعی یا اغراق کارتونی. سرعت بیان آهسته و شمرده با مکث کوتاه در نقاط سه‌نقطه (...). روی کلمات کلیدی مانند «سایه»، «شمشیر»، «روح»، «چهار سلاح» و «برخیزید» وزن و عمق بیشتری بده.
+
+
+================================================================================
+بخش ۲: فهرست کامل دیالوگ‌های فیلم‌های بازی (برای تولید یک‌به‌یک)
+================================================================================
+
+--- ۲.۱ فیلم افتتاحیه (Opening Theft) ---
+1) vo_open_01.ogg | مدت هدف: 3.1s | لحن: مرموز و آرام
+   متن: «چهار سلاح افسانه‌ای تیان‌شانگ...»
+   Direction: Soft, ancient, mysterious whisper-baritone, slight pause at the end.
+
+2) vo_open_02.ogg | مدت هدف: 3.0s | لحن: تاریک و سنگین
+   متن: «روح هر دشمن، در شمشیر سایه مُهر می‌شود.»
+   Direction: Cold, ominous certainty, emphasize "شمشیر سایه" and "مُهر".
+
+3) vo_open_03.ogg | مدت هدف: 3.0s | لحن: محکم و تنها
+   متن: «در نبرد، تنها سایه‌ی خودش کنار او می‌جنگد.»
+   Direction: Grounded, stoic, slightly raspy lone-warrior tone.
+
+4) vo_open_04.ogg | مدت هدف: 3.0s | لحن: پرتنش
+   متن: «کلاوس و وروکا به معبد وانکون تاختند...»
+   Direction: Rising tension, urgent yet controlled low voice.
+
+5) vo_open_05.ogg | مدت هدف: 2.9s | لحن: تند و شوک‌آور
+   متن: «دستکش وُگائو ربوده شد!»
+   Direction: Sharp dramatic impact, firmer projection, no screaming.
+
+6) vo_open_06.ogg | مدت هدف: 3.0s | لحن: حماسی و مصمم
+   متن: «تعقیب بر فراز بام‌های چین آغاز می‌شود.»
+   Direction: Forward momentum, dark adventure determination.
+
+7) vo_open_07.ogg | مدت هدف: 3.2s | لحن: سرد، عمیق و قدرتمند
+   متن: «نخست چهار سلاح... سپس بیداری لشکر سایه.»
+   Direction: Pause noticeably after "چهار سلاح...", drop pitch lower on "لشکر سایه".
+
+--- ۲.۲ شروع فصل‌ها (Chapter Intros) ---
+8) vo_ch_china_01.ogg | مدت هدف: 2.8s | لحن: حماسی
+   متن: «فصل اول... کوهستان وانکون.»
+
+9) vo_ch_china_02.ogg | مدت هدف: 2.8s | لحن: جدی و سریع
+   متن: «کلاوس و وروکا در حال گریزند.»
+
+10) vo_ch_india_01.ogg | مدت هدف: 2.9s | لحن: حماسی و گرم
+    متن: «فصل دوم... شهر گمشده‌ی هند.»
+
+11) vo_ch_india_02.ogg | مدت هدف: 2.7s | لحن: مرموز
+    متن: «تالار شعله‌ی کهن در دل شن‌ها...»
+
+12) vo_ch_india_03.ogg | مدت هدف: 3.0s | لحن: هشداردهنده
+    متن: «روخمینی، نگهبان شلاق آتش.»
+
+13) vo_ch_islands_01.ogg | مدت هدف: 3.0s | لحن: حماسی و طوفانی
+    متن: «فصل سوم... جزایر طوفانی.»
+
+14) vo_ch_islands_02.ogg | مدت هدف: 2.7s | لحن: مرموز
+    متن: «صخره‌های شناور در دل طوفان...»
+
+15) vo_ch_islands_03.ogg | مدت هدف: 3.0s | لحن: سرد و سنگین
+    متن: «کایل و کلاه‌خود بادها.»
+
+16) vo_ch_castle_01.ogg | مدت هدف: 3.0s | لحن: تاریک و حماسی
+    متن: «فصل چهارم... معبد آتشفشانی تیکال.»
+
+17) vo_ch_castle_02.ogg | مدت هدف: 2.6s | لحن: سنگین
+    متن: «قلعه‌ی طوفان در انگلستان...»
+
+18) vo_ch_castle_03.ogg | مدت هدف: 3.1s | لحن: تهدیدآمیز و باشکوه
+    متن: «سر آلفرد و چرخ‌های طوفان.»
+
+19) vo_ch_dungeons_01.ogg | مدت هدف: 2.8s | لحن: بسیار مرموز و آهسته
+    متن: «دخمه‌های فراموش‌شده...»
+
+20) vo_ch_dungeons_02.ogg | مدت هدف: 2.8s | لحن: زمزمه‌ی بم و شوم
+    متن: «شمشیر سایه حضور ارواح کهن را حس می‌کند.»
+
+21) vo_ch_trials_01.ogg | مدت هدف: 2.7s | لحن: خشن و گلادیاتوری
+    متن: «گودالِ آزمون سایه...»
+
+22) vo_ch_trials_02.ogg | مدت هدف: 2.8s | لحن: قاطع و بی‌رحم
+    متن: «تنها قوی‌ترین شمشیرزنان زنده بیرون می‌آیند.»
+
+--- ۲.۳ میان‌پرده‌های داستانی (Mid-Journey Interludes) ---
+23) vo_int_china_mid_01.ogg | مدت هدف: 2.7s
+    متن: «ردپای دوقلوها به اعماق معبد می‌رسد...»
+
+24) vo_int_china_mid_02.ogg | مدت هدف: 2.7s
+    متن: «ارواح بیشتری در تیغه‌ی سیاه خاموش شدند.»
+
+25) vo_int_boss_klaus_01.ogg | مدت هدف: 2.7s | لحن: پرتنش
+    متن: «کلاوس راه خروج را بسته است!»
+
+26) vo_int_boss_klaus_02.ogg | مدت هدف: 2.6s
+    متن: «دستکش وُگائو در چنگال اوست...»
+
+27) vo_int_india_mid_01.ogg | مدت هدف: 2.7s
+    متن: «گرمای خزانه‌ی زیرزمینی نزدیک‌تر می‌شود...»
+
+28) vo_int_india_mid_02.ogg | مدت هدف: 2.6s | لحن: باصلابت
+    متن: «هیچ نگهبانی جلودار شمشیر سایه نیست.»
+
+29) vo_int_boss_rukhmini_01.ogg | مدت هدف: 2.8s | لحن: پرتنش
+    متن: «روخمینی با شلاق شعله‌ور آماده است!»
+
+30) vo_int_islands_mid_01.ogg | مدت هدف: 2.7s
+    متن: «بادها تندتر می‌وزند... کایل نزدیک است.»
+
+31) vo_int_islands_mid_02.ogg | مدت هدف: 2.6s
+    متن: «سایه‌ات در طوفان بیدار می‌ماند.»
+
+32) vo_int_boss_kyle_01.ogg | مدت هدف: 2.8s | لحن: حماسی و پرتنش
+    متن: «کایل بر فراز ابرها فرمان طوفان می‌دهد!»
+
+33) vo_int_castle_mid_01.ogg | مدت هدف: 2.8s
+    متن: «مذابه و رعد، دروازه‌ی قلعه‌ی آخر را می‌لرزانند...»
+
+34) vo_int_boss_alfred_01.ogg | مدت هدف: 2.9s | لحن: باشکوه و سنگین
+    متن: «سر آلفرد بر تخت آهنین چشم به راه توست!»
+
+35) vo_int_boss_alfred_02.ogg | مدت هدف: 2.7s | لحن: آرام و سرنوشت‌ساز
+    متن: «آخرین سلاح افسانه‌ای... همین‌جاست.»
+
+36) vo_int_dungeon_crypt_01.ogg | مدت هدف: 2.7s
+    متن: «سردابه‌ی غرق‌شده پر از تله و کلیدهای زمان‌دار است...»
+
+37) vo_int_dungeon_frost_01.ogg | مدت هدف: 2.7s
+    متن: «پل‌های یخ‌زده‌ی دژ کهن، کوچک‌ترین لغزش یعنی سقوط.»
+
+38) vo_int_trial_rivals_01.ogg | مدت هدف: 2.8s | لحن: پرتنش
+    متن: «کلاوس و روخمینی هم‌زمان وارد میدان می‌شوند!»
+
+39) vo_int_trial_monarch_01.ogg | مدت هدف: 2.8s | لحن: بسیار سنگین و حماسی
+    متن: «سخت‌ترین آزمون شوالیه‌ی سایه آغاز شد!»
+
+--- ۲.۴ آزاد شدن چهار سلاح افسانه‌ای (Relic Found) ---
+40) vo_relic_gauntlet_01.ogg | مدت هدف: 3.0s
+    متن: «دستکش وُگائو آزاد شد!»
+
+41) vo_relic_gauntlet_02.ogg | مدت هدف: 2.8s
+    متن: «مقصد بعدی: شهر گمشده‌ی هند.»
+
+42) vo_relic_whip_01.ogg | مدت هدف: 3.0s
+    متن: «شلاق شعله‌ی بی‌پایان آزاد شد!»
+
+43) vo_relic_whip_02.ogg | مدت هدف: 2.8s
+    متن: «مقصد بعدی: جزایر طوفانی.»
+
+44) vo_relic_helm_01.ogg | مدت هدف: 3.0s
+    متن: «کلاه‌خود بادها آزاد شد!»
+
+45) vo_relic_helm_02.ogg | مدت هدف: 2.8s
+    متن: «مقصد بعدی: تیکال و قلعه‌ی طوفان.»
+
+46) vo_relic_wheels_01.ogg | مدت هدف: 3.0s
+    متن: «چرخ‌های طوفان آزاد شد!»
+
+47) vo_relic_wheels_02.ogg | مدت هدف: 3.0s | لحن: پرهیبت
+    متن: «هر چهار سلاح کامل شد...»
+
+--- ۲.۵ پایان بازی و بیداری لشکر سایه (Shadow Army Ending) ---
+48) vo_end_01.ogg | مدت هدف: 2.8s | لحن: بسیار آهسته و باشکوه
+    متن: «محراب لشکر سایه...»
+
+49) vo_end_02.ogg | مدت هدف: 3.0s
+    متن: «چهار سلاح افسانه‌ای کامل شدند.»
+
+50) vo_end_03.ogg | مدت هدف: 2.9s | لحن: لرزاننده و عمیق
+    متن: «مُهر شمشیر سایه شکافت...»
+
+51) vo_end_04.ogg | مدت هدف: 3.0s | لحن: فرمان پادشاهانه (با اکوی تاریک سنگین!)
+    متن: «برخیزید!»
+    Direction: Powerful, deep royal command ("Arise!"), dark layered hall echo tail.
+    (نکته: دو فریم بعدی نمایش جنگجویان ناشناس در لشکر سایه عمداً بدون دیالوگ است!)
+
+52) vo_end_05.ogg | مدت هدف: 3.6s | لحن: سرد، آرام و نهایی
+    متن: «فرمانروایی آغاز شد.»
+
+
+================================================================================
+بخش ۳: پرامپت ساخت تمام افکت‌های صوتی بازی (SFX — آماده برای کپی)
+================================================================================
+
+--- ۳.۱ مبارزه، شمشیر و سپر ---
+[sfx_sword_slash_1.ogg] (0.25s, one-shot)
+Sharp fast medieval steel greatsword whoosh slicing through air, crisp metallic sheen, dark fantasy action game SFX, dry punchy mix, no music.
+
+[sfx_sword_slash_2.ogg] (0.25s, one-shot)
+Reverse-angle swift heavy black iron sword swing through air, slightly lower pitch whoosh with subtle wind bite, game combat SFX, no music.
+
+[sfx_sword_slash_heavy.ogg] (0.45s, one-shot)
+Massive heavy greatsword finisher cleave with deep sub-bass air tear, metallic ring, and dark shadowy resonance tail, dark fantasy RPG SFX, no music.
+
+[sfx_hit_flesh_armor.ogg] (0.22s, one-shot)
+Visceral sword impact hitting dark leather and iron plate armor, crisp metallic crunch with heavy low thud, realistic action game hit SFX, no music.
+
+[sfx_hit_crit.ogg] (0.35s, one-shot)
+Devastating critical sword strike impact, sharp steel slice layered with deep cinematic punch and brief metallic shimmer, dark fantasy game SFX.
+
+[sfx_shield_block.ogg] (0.28s, one-shot)
+Heavy medieval steel kite shield blocking a sword blow, dull metallic clang with low wooden-iron thump, clean game combat SFX, no music.
+
+[sfx_shield_parry.ogg] (0.50s, one-shot)
+Perfect timed sword-on-shield metallic parry deflection, bright ringing steel chime with sparks hiss and crisp resonant tail, Souls-like game SFX.
+
+[sfx_shield_break.ogg] (0.60s, one-shot)
+Heavy iron tower shield shattering and cracking under massive blow, loud metallic crunch, low sub drop, stone-like impact debris, game SFX.
+
+[sfx_hero_hurt.ogg] (0.30s, one-shot)
+Heavy plate armor taking a sharp hit with brief muted male grunt of pain inside a steel helmet, punchy low impact, dark fantasy game SFX.
+
+[sfx_hero_death.ogg] (1.40s, one-shot)
+Armored knight collapsing onto stone ground, clattering steel plates, hollow deep cinematic low boom fading into eerie silence, game defeat SFX.
+
+--- ۳.۲ سایه، همزاد و جذب روح درون شمشیر ---
+[sfx_twin_summon.ogg] (0.85s, one-shot)
+Dark living shadow ripping off the ground and materializing into a warrior, rushing smoky whoosh, icy metallic whisper, deep sub-bass pulse, zero laser sci-fi sound.
+
+[sfx_twin_return.ogg] (0.65s, one-shot)
+Shadow clone dissolving back into black smoke and vacuuming swiftly inward, reverse whoosh, low airy whisper fade, dark fantasy SFX.
+
+[sfx_soul_rip.ogg] (0.75s, one-shot)
+Ghostly spectral spirit detaching from a fallen warrior body, eerie hollow wind sigh mixed with faint chilling dark fantasy chime, no voice words.
+
+[sfx_soul_fly_loop.ogg] (1.20s, subtle one-shot/tail)
+Spiraling dark ethereal soul wisp rushing swiftly through cold night air, fluttering smoky wind ribbon, eerie silver shimmer.
+
+[sfx_soul_absorb_sword.ogg] (0.55s, one-shot)
+Ghostly soul violently sucked and sealed inside a steel greatsword blade, sharp inward vacuum pull ending in a cold resonant metallic ring and low bass thump.
+
+[sfx_shadow_wave.ogg] (0.55s, one-shot)
+Crescent wave of slicing black wind launched from a sword, tearing air whoosh with subtle ominous sub rumble and sharp steel edge.
+
+--- ۳.۳ حرکت، پرش و محیط ---
+[sfx_step_grass.ogg] (0.18s, one-shot — ۳ نسخه مختلف بساز)
+Single light armored knight boot footstep on damp grass and dirt with very faint chainmail rustle, clean dry game SFX.
+
+[sfx_step_stone.ogg] (0.18s, one-shot — ۳ نسخه مختلف بساز)
+Single heavy leather-and-iron boot footstep on ancient dungeon stone floor, crisp subtle click and faint plate armor clink.
+
+[sfx_step_sand.ogg] (0.18s, one-shot — ۲ نسخه بساز)
+Single armored boot step on dry desert sandstone and loose sand crunch, dark adventure game SFX.
+
+[sfx_step_snow.ogg] (0.18s, one-shot — ۲ نسخه بساز)
+Single heavy boot crunching on frozen icy snow bridge, crisp cold frost texture, game SFX.
+
+[sfx_sprint_boost.ogg] (0.35s, one-shot)
+Sudden forward burst of wind and rapid armored stride acceleration, subtle low cloak snap in air, action platformer SFX.
+
+[sfx_jump.ogg] (0.28s, one-shot)
+Armored knight leaping upward, crisp cloth cloak flap, brief soft metallic armor shift, light upward air whoosh.
+
+[sfx_double_jump_wind.ogg] (0.35s, one-shot)
+Magical mid-air wind burst double jump, clean rushing gust circling downward with airy silver chime, fantasy platformer SFX.
+
+[sfx_land.ogg] (0.25s, one-shot)
+Armored knight landing firmly on stone-earth ground, solid heavy boot thud with brief iron plate rattle.
+
+[sfx_crouch_ready.ogg] (0.22s, one-shot)
+Quick armored knight kneeling into a guarded crouch stance, tight leather creak and subtle steel plate lock-in sound.
+
+[sfx_dash.ogg] (0.30s, one-shot)
+Fast shadow-step horizontal dash whoosh, smoky dark wind swipe with crisp low transient.
+
+[sfx_cut_grass.ogg] (0.20s, one-shot)
+Sharp sword slicing cleanly through tall grass and leafy bushes, crisp rustling foliage snip, action RPG SFX.
+
+[sfx_break_crate.ogg] (0.40s, one-shot)
+Heavy wooden crate smashed apart by a sword, splintering oak planks cracking and scattering on stone.
+
+[sfx_break_pot.ogg] (0.38s, one-shot)
+Ancient ceramic clay amphora pot shattering cleanly into hollow terracotta shards on stone floor.
+
+--- ۳.۴ سلاح‌های افسانه‌ای تیان‌شانگ ---
+[sfx_relic_gauntlet.ogg] (0.85s, one-shot)
+Colossal stone-shattering earth fist slam, massive seismic bass drop, cracking boulders and heavy rock debris shockwave, epic fantasy SFX.
+
+[sfx_relic_whip.ogg] (0.55s, one-shot)
+Blazing fire whip cracking fiercely through the air, sharp supersonic lash followed by roaring crackling flame trail.
+
+[sfx_relic_helm.ogg] (0.75s, one-shot)
+Tempest hurricane gust exploding outward from ancient wind helm, howling swirling gale and crisp high-altitude rush.
+
+[sfx_relic_wheels.ogg] (0.80s, one-shot)
+Spinning electrified metal storm wheel boomerang whizzing through air with rapid cyclic whoosh and crackling blue lightning arcs.
+
+--- ۳.۵ معما، تله‌ها، صندوق و رابط کاربری ---
+[sfx_switch_crystal.ogg] (0.60s, one-shot)
+Ancient runic crystal switch struck and activated, bright resonant quartz chime humming with low stone energy pulse.
+
+[sfx_switch_tick.ogg] (0.20s, one-shot)
+Tense ancient stone-and-crystal countdown clock tick for timed dungeon switch, crisp hollow echo.
+
+[sfx_switch_expire.ogg] (0.55s, one-shot)
+Crystal switch powering down and deactivating, descending dull chime with heavy stone lock sliding back.
+
+[sfx_gate_open.ogg] (1.30s, one-shot)
+Massive ancient carved stone dungeon door grinding and sliding open, deep heavy rock scrape ending with solid thud.
+
+[sfx_gate_locked.ogg] (0.30s, one-shot)
+Heavy steel sword clanking against an impervious sealed stone rune door, dull hollow thud.
+
+[sfx_pedestal_activate.ogg] (0.90s, one-shot)
+Ancient floor pressure stone pedestal sinking downward, mechanical rock click followed by mystical low silver harmonic chord.
+
+[sfx_spike_hit.ogg] (0.35s, one-shot)
+Sharp metallic iron floor spikes piercing armor, nasty stinging clang and heavy impact thump.
+
+[sfx_chest_open.ogg] (0.95s, one-shot)
+Heavy iron-bound wooden treasure chest lid creaking open followed by sparkling golden coin-shard shimmer and rewarding dark-fantasy chord.
+
+[sfx_potion_drink.ogg] (0.65s, one-shot)
+Glass potion cork pop, quick liquid gulp, soft warm shimmering emerald healing chime.
+
+[sfx_level_up.ogg] (1.20s, one-shot)
+Dark heroic RPG level-up fanfare, deep steel gong resonance with rising silver choir-like harmonic shimmer, not overly bright or childish.
+
+[sfx_portal_enter.ogg] (1.10s, one-shot)
+Stepping into a swirling shadow-rune exit portal, deep ethereal vortex swoosh fading smoothly downward.
+
+[sfx_ui_click.ogg] (0.12s, one-shot)
+Clean tactile forged-iron UI button tap, crisp subtle dark stone-metal click, minimal and refined.
+
+--- ۳.۶ دشمنان، باس‌ها و سینماتیک فیلم‌ها ---
+[sfx_enemy_telegraph.ogg] (0.30s, one-shot)
+Short sharp menacing metallic glint warning cue before an enemy attacks, subtle rising blade draw scrape.
+
+[sfx_mage_cast.ogg] (0.45s, one-shot)
+Dark fantasy mage firing three glowing shadow-silver orbs, crisp arcane whoosh with subtle crackling frost-ash pop.
+
+[sfx_mage_blink.ogg] (0.35s, one-shot)
+Instant smoky shadow blink teleport sound, tight hollow pop and brief swirling dust hush.
+
+[sfx_boss_intro_horn.ogg] (2.10s, one-shot)
+Deep menacing dark fantasy war horn brass blast layered with heavy taiko drum slam and metallic sword scrape, epic boss entrance cue.
+
+[sfx_boss_phase_roar.ogg] (1.30s, one-shot)
+Intense ominous power surge shockwave as rival boss enters enraged phase 2, heavy bass drop, metallic rattle, swirling fire-wind rush.
+
+[sfx_cutscene_boom.ogg] (1.60s, one-shot)
+Deep cinematic movie trailer sub-bass impact drum hit with dark cavernous reverb tail for white-flash story beats.
+
+[sfx_cutscene_blade_slam.ogg] (2.20s, one-shot)
+Giant cursed black sword plunged forcefully into a stone altar, shattering rock crack, massive shockwave boom, and eerie rising whisper of a waking shadow army.
+
+
+================================================================================
+بخش ۴: پرامپت موسیقی و فضای محیطی (Loopable BGM / Ambience)
+================================================================================
+
+[bgm_title.ogg] (60s - 90s, seamless loop)
+Dark fantasy cinematic main menu theme, slow ominous cello and deep bowed contrabass drone, distant echoing iron war drums, cold lonely night wind, sparse haunting silver piano notes, heroic yet tragic shadow knight mood, zero vocals, loopable.
+
+[bgm_village.ogg] (90s, seamless loop)
+Quiet melancholic medieval dark-fantasy safe village ambience music, gentle slow acoustic lute and soft flute over subtle crackling campfire and distant cold breeze, calm resting atmosphere between hard battles, no drums, seamless loop.
+
+[bgm_china.ogg] (90s, seamless loop)
+Atmospheric dark East Asian action adventure soundtrack, tense erhu and deep guzheng plucks over steady driving taiko percussion, mist-covered mountain temple rooftop chase energy, cinematic dark fantasy style, seamless loop.
+
+[bgm_india.ogg] (90s, seamless loop)
+Mysterious ancient Indian lost desert city action RPG music, low resonant sitar, dark bansuri flute, hypnotic driving tabla rhythms, warm fiery underground vault tension, epic dark fantasy instrumentation, seamless loop.
+
+[bgm_islands.ogg] (90s, seamless loop)
+Stormy floating sea islands fantasy adventure track, pounding ocean wind ambience woven with intense Celtic-dark strings, heavy rolling war drums, thunderous dramatic urgency, seamless loop.
+
+[bgm_castle_volcano.ogg] (90s, seamless loop)
+Gothic storm castle and volcanic temple dark orchestral score, brooding low brass, heavy pounding anvil percussion, sharp aggressive minor-key violin ostinato, relentless high-stakes final chapter feeling, seamless loop.
+
+[bgm_dungeon.ogg] (90s, seamless loop)
+Creepy minimal dark dungeon exploration ambience, deep subterranean wind drone, distant dripping water echoes, very sparse haunting bowed metal textures and soft eerie pulse, tense Swordigo-style crypt atmosphere, seamless loop.
+
+[bgm_boss.ogg] (75s - 90s, seamless loop)
+Brutal fast-paced dark fantasy boss battle orchestral music, ferocious heavy taiko and timpani drums, slashing aggressive strings, booming low brass horns, intense high-difficulty duel adrenaline, no lyrics, seamless loop.
+
+[bgm_cutscene_ending.ogg] (35s, one-shot)
+Epic chilling dark-fantasy finale swell: starts with quiet mysterious low strings, builds relentlessly with booming trailer drums and colossal brass to a massive climactic peak on sword slam, then drops into haunting awe-inspiring dark throne chords fading into silence.
+
+================================================================================
+پایان فایل — پس از تولید هر فایل، آن را در app/src/main/res/raw/ قرار دهید
+تا به‌راحتی به موتور صوتی بازی (ShadowSfx) متصل شود.
+================================================================================

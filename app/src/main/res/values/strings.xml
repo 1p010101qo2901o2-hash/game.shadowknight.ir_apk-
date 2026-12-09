@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">شوالیه‌ی سایه</string>
+    <string name="game_slogan">در جستجوی چهار سلاح افسانه‌ای</string>
+    <string name="rotate_to_landscape">گوشی را افقی بگیرید</string>
+    <string name="rotate_subtitle">برای تجربه‌ی کامل بازی، صفحه را در حالت افقی نگه دارید</string>
+    <string name="btn_new_game">آغاز سفر جدید</string>
+    <string name="btn_continue">ادامه‌ی سفر</string>
+    <string name="btn_settings">تنظیمات</string>
+    <string name="btn_village">دهکده‌ی امن وانکون</string>
+    <string name="btn_world_map">نقشه‌ی سرزمین‌ها</string>
+    <string name="btn_skip_cutscene">ادامه / رد کردن</string>
+    <string name="btn_back">بازگشت</string>
+    <string name="ending_to_be_continued">ادامه دارد...</string>
+</resources>

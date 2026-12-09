@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "GameRoom": {
+      "title": "Game Room Save Slot",
+      "description": "An independent player save slot storing RPG stats, cleared stages, captured shadow army, Tianshang relics, Swordigo trinkets, chests, and contracts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Editable Persian or Latin room name (1..32 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when the room was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the latest save." },
+        "level": { "type": "integer", "description": "Knight level (>= 1)." },
+        "exp": { "type": "integer", "description": "Current experience points (>= 0)." },
+        "statPoints": { "type": "integer", "description": "Unspent RPG stat points (>= 0)." },
+        "vitalityPts": { "type": "integer", "description": "Allocated vitality points (>= 0)." },
+        "strengthPts": { "type": "integer", "description": "Allocated strength points (>= 0)." },
+        "shadowPts": { "type": "integer", "description": "Allocated shadow energy points (>= 0)." },
+        "soulShards": { "type": "integer", "description": "Collected soul shard currency (>= 0)." },
+        "potions": { "type": "integer", "description": "Healing potions held (>= 0)." },
+        "swordUpgrade": { "type": "integer", "description": "Sword forge tier (>= 0)." },
+        "armorUpgrade": { "type": "integer", "description": "Armor forge tier (>= 0)." },
+        "shadowCapacityLevel": { "type": "integer", "description": "Shadow army capacity tier (>= 0)." },
+        "shadowPowerLevel": { "type": "integer", "description": "Shadow twin power tier (>= 0)." },
+        "bestTowerFloor": { "type": "integer", "description": "Highest infinite shadow tower floor reached (>= 0)." },
+        "activeRelic": { "type": "string", "description": "Currently equipped Tianshang relic ID or empty string." },
+        "unlockedRelics": { "type": "array", "items": { "type": "string" }, "description": "List of unlocked Tianshang relic IDs." },
+        "equippedTrinket": { "type": "string", "description": "Currently equipped passive Swordigo trinket ID or empty string." },
+        "unlockedTrinkets": { "type": "array", "items": { "type": "string" }, "description": "List of unlocked passive trinket IDs." },
+        "clearedStages": { "type": "array", "items": { "type": "string" }, "description": "List of cleared stage IDs." },
+        "openedChests": { "type": "array", "items": { "type": "string" }, "description": "List of opened chest IDs." },
+        "claimedContracts": { "type": "array", "items": { "type": "string" }, "description": "List of claimed bounty contract IDs." },
+        "capturedShadows": { "type": "object", "description": "Map of EnemyKind name to integer captured count." },
+        "introSeen": { "type": "boolean", "description": "Whether the opening Dragon Knight cinema was watched." },
+        "endingSeen": { "type": "boolean", "description": "Whether the final Pangaea Altar ending cinema was watched." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "createdAt",
+        "updatedAt",
+        "level",
+        "exp",
+        "statPoints",
+        "vitalityPts",
+        "strengthPts",
+        "shadowPts",
+        "soulShards",
+        "potions",
+        "swordUpgrade",
+        "armorUpgrade",
+        "shadowCapacityLevel",
+        "shadowPowerLevel",
+        "bestTowerFloor",
+        "activeRelic",
+        "unlockedRelics",
+        "equippedTrinket",
+        "unlockedTrinkets",
+        "clearedStages",
+        "openedChests",
+        "claimedContracts",
+        "capturedShadows",
+        "introSeen",
+        "endingSeen"
+      ]
+    }
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/rooms/{roomId}",
+        "entity": "GameRoom",
+        "description": "Owner-only cloud save slots for each authenticated player's independent Game Rooms."
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "شوالیه‌ی سایه",
+  "description": "بازی اکشن-ماجراجویی افقی آفلاین و فارسی؛ با شمشیر سایه به جستجوی چهار سلاح افسانه‌ای برو و لشکر سایه را احضار کن.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

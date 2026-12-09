@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function isValidGameRoom(data, userId) {
+      return data.keys().hasOnly([
+        'userId', 'name', 'createdAt', 'updatedAt',
+        'level', 'exp', 'statPoints', 'vitalityPts', 'strengthPts', 'shadowPts',
+        'soulShards', 'potions', 'swordUpgrade', 'armorUpgrade',
+        'shadowCapacityLevel', 'shadowPowerLevel', 'bestTowerFloor',
+        'activeRelic', 'unlockedRelics', 'equippedTrinket', 'unlockedTrinkets',
+        'clearedStages', 'openedChests', 'claimedContracts', 'capturedShadows',
+        'introSeen', 'endingSeen'
+      ])
+      && data.keys().hasAll([
+        'userId', 'name', 'createdAt', 'updatedAt',
+        'level', 'exp', 'statPoints', 'vitalityPts', 'strengthPts', 'shadowPts',
+        'soulShards', 'potions', 'swordUpgrade', 'armorUpgrade',
+        'shadowCapacityLevel', 'shadowPowerLevel', 'bestTowerFloor',
+        'activeRelic', 'unlockedRelics', 'equippedTrinket', 'unlockedTrinkets',
+        'clearedStages', 'openedChests', 'claimedContracts', 'capturedShadows',
+        'introSeen', 'endingSeen'
+      ])
+      && data.userId == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+      && data.createdAt is timestamp && data.createdAt <= request.time
+      && data.updatedAt is timestamp && data.updatedAt <= request.time
+      && data.level is int && data.level >= 1 && data.level <= 999
+      && isNonNegInt(data.exp, 100000000)
+      && isNonNegInt(data.statPoints, 9999)
+      && isNonNegInt(data.vitalityPts, 9999)
+      && isNonNegInt(data.strengthPts, 9999)
+      && isNonNegInt(data.shadowPts, 9999)
+      && isNonNegInt(data.soulShards, 100000000)
+      && isNonNegInt(data.potions, 999)
+      && isNonNegInt(data.swordUpgrade, 99)
+      && isNonNegInt(data.armorUpgrade, 99)
+      && isNonNegInt(data.shadowCapacityLevel, 99)
+      && isNonNegInt(data.shadowPowerLevel, 99)
+      && isNonNegInt(data.bestTowerFloor, 9999)
+      && data.activeRelic is string && data.activeRelic.size() <= 32
+      && data.unlockedRelics is list && data.unlockedRelics.size() <= 16
+      && data.equippedTrinket is string && data.equippedTrinket.size() <= 32
+      && data.unlockedTrinkets is list && data.unlockedTrinkets.size() <= 16
+      && data.clearedStages is list && data.clearedStages.size() <= 128
+      && data.openedChests is list && data.openedChests.size() <= 512
+      && data.claimedContracts is list && data.claimedContracts.size() <= 128
+      && data.capturedShadows is map && data.capturedShadows.size() <= 32
+      && data.introSeen is bool
+      && data.endingSeen is bool;
+    }
+
+    match /users/{userId}/rooms/{roomId} {
+      allow get: if isOwner(userId) && isValidId(roomId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(roomId)
+        && isValidGameRoom(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidId(roomId)
+        && isValidGameRoom(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt >= resource.data.updatedAt;
+      allow delete: if isOwner(userId) && isValidId(roomId);
+    }
+  }
+}
