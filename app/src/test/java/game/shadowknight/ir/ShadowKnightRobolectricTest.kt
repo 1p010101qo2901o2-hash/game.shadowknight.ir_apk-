@@ -320,4 +320,49 @@ class ShadowKnightRobolectricTest {
         composeTestRule.onNodeWithTag("btn_open_rooms").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_open_settings").assertDoesNotExist()
     }
+
+    @Test
+    fun `upgrade shop spends collected souls to boost sword damage and armor defense`() {
+        val base = SaveState(soulShards = 500)
+        val afterSword = base.copy(
+            soulShards = base.soulShards - base.swordUpgradeCost,
+            swordUpgrade = base.swordUpgrade + 1
+        )
+        assertTrue("Sword damage must rise after forge upgrade", afterSword.swordDamage > base.swordDamage)
+        assertEquals(500 - base.swordUpgradeCost, afterSword.soulShards)
+
+        val afterArmor = afterSword.copy(
+            soulShards = afterSword.soulShards - afterSword.armorUpgradeCost,
+            armorUpgrade = afterSword.armorUpgrade + 1
+        )
+        assertTrue("Armor defense % must increase after upgrade", afterArmor.armorDefensePercent > base.armorDefensePercent)
+        assertTrue("Armor upgrade must also raise maxHp", afterArmor.maxHp > base.maxHp)
+        assertTrue("Armor damage multiplier must decrease below 1.0", afterArmor.armorDamageMult < 1f)
+
+        val stage = WorldCatalog.stageById("china_meadow")
+        val baseEngine = GameEngine(stage, base, sfx = null)
+        val armoredEngine = GameEngine(stage, afterArmor, sfx = null)
+        assertTrue("Upgraded sword damage applies inside GameEngine", armoredEngine.heroSwordDamage > baseEngine.heroSwordDamage)
+        assertTrue("Upgraded armor damage multiplier applies inside GameEngine", armoredEngine.heroArmorDamageMult < baseEngine.heroArmorDamageMult)
+
+        // Verify frame-by-frame crouch & jump/fall HeroAnim transitions without distortion
+        baseEngine.step(0.016f, InputControls(crouch = true), 16f / 9f)
+        assertTrue(
+            "Crouch input must switch to dedicated CROUCH sprite frame",
+            baseEngine.heroAnim == game.shadowknight.ir.engine.HeroAnim.CROUCH1 ||
+                baseEngine.heroAnim == game.shadowknight.ir.engine.HeroAnim.CROUCH2
+        )
+        baseEngine.step(0.016f, InputControls(jumpPressed = true), 16f / 9f)
+        assertEquals(game.shadowknight.ir.engine.HeroAnim.JUMP1, baseEngine.heroAnim)
+
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        val heroResIds = game.shadowknight.ir.engine.HeroAnim.entries.map {
+            game.shadowknight.ir.engine.StageRenderer.heroDrawableRes(it)
+        }
+        assertEquals(28, heroResIds.size)
+        assertEquals("All 28 HeroAnim poses must have distinct drawables", 28, heroResIds.toSet().size)
+        for (id in heroResIds) {
+            assertTrue("Missing hero drawable $id", game.shadowknight.ir.engine.BitmapBank.get(res, id, 256) != null)
+        }
+    }
 }

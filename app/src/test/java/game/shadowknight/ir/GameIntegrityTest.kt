@@ -148,4 +148,28 @@ class GameIntegrityTest {
             }
         }
     }
+
+    @Test
+    fun `every EnemyKind uses valid multi-frame illustrated assets`() {
+        for (kind in game.shadowknight.ir.data.EnemyKind.entries) {
+            assertTrue("${kind.name} idleFrames empty", kind.idleFrames.isNotEmpty() && kind.idleFrames.all { it != 0 })
+            assertTrue("${kind.name} moveFrames empty", kind.moveFrames.isNotEmpty() && kind.moveFrames.all { it != 0 })
+            assertTrue("${kind.name} telegraphFrames empty", kind.telegraphFrames.isNotEmpty() && kind.telegraphFrames.all { it != 0 })
+            assertTrue("${kind.name} attackFrames empty", kind.attackFrames.isNotEmpty() && kind.attackFrames.all { it != 0 })
+            assertTrue("${kind.name} dodgeFrames empty", kind.dodgeFrames.isNotEmpty() && kind.dodgeFrames.all { it != 0 })
+        }
+
+        val sixFrameKinds = listOf(
+            game.shadowknight.ir.data.EnemyKind.MAGE,
+            game.shadowknight.ir.data.EnemyKind.BRUTE,
+            game.shadowknight.ir.data.EnemyKind.BOSS_KLAUS,
+            game.shadowknight.ir.data.EnemyKind.BOSS_RUKHMINI,
+            game.shadowknight.ir.data.EnemyKind.BOSS_KYLE,
+            game.shadowknight.ir.data.EnemyKind.BOSS_ALFRED
+        )
+        for (kind in sixFrameKinds) {
+            val allFrames = (kind.idleFrames + kind.moveFrames + kind.telegraphFrames + kind.attackFrames + kind.dodgeFrames).toSet()
+            assertEquals("${kind.name} should use 6 distinct illustrated sprites", 6, allFrames.size)
+        }
+    }
 }

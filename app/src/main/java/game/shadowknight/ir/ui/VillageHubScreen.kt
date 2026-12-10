@@ -670,21 +670,23 @@ private fun BlacksmithModal(
                 ShopActionCard(
                     icon = Icons.Default.Build,
                     title = "شمشیر +${PersianDigits.format(save.swordUpgrade)}",
-                    stat = "${PersianDigits.format(save.swordDamage)} → +۱۱",
+                    stat = "آسیب ${PersianDigits.format(save.swordDamage)} (+۱۱)",
                     cost = save.swordUpgradeCost,
                     accent = EarthBronze,
                     canAfford = save.soulShards >= save.swordUpgradeCost,
                     modifier = Modifier.weight(1f),
+                    buttonTestTag = "shop_upgrade_sword_btn",
                     onClick = onUpgradeSword
                 )
                 ShopActionCard(
                     icon = Icons.Default.Shield,
                     title = "زره +${PersianDigits.format(save.armorUpgrade)}",
-                    stat = "${PersianDigits.format(save.maxHp)} → +۳۰",
+                    stat = "دفاع ${PersianDigits.format(save.armorDefensePercent)}٪ (+۶٪) • جان ${PersianDigits.format(save.maxHp)}",
                     cost = save.armorUpgradeCost,
                     accent = BoneSilver,
                     canAfford = save.soulShards >= save.armorUpgradeCost,
                     modifier = Modifier.weight(1f),
+                    buttonTestTag = "shop_upgrade_armor_btn",
                     onClick = onUpgradeArmor
                 )
             }
@@ -982,6 +984,7 @@ private fun ShopActionCard(
     accent: Color,
     canAfford: Boolean,
     modifier: Modifier = Modifier,
+    buttonTestTag: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -993,7 +996,11 @@ private fun ShopActionCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
@@ -1005,10 +1012,11 @@ private fun ShopActionCard(
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
             }
             Column {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = MoonlitWhite, fontWeight = FontWeight.ExtraBold)
-                Text(stat, fontSize = 11.sp, color = accent, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = MoonlitWhite, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(stat, fontSize = 10.sp, color = accent, fontWeight = FontWeight.Bold, maxLines = 2)
             }
         }
+        Spacer(Modifier.width(6.dp))
         Button(
             onClick = onClick,
             enabled = canAfford,
@@ -1019,7 +1027,9 @@ private fun ShopActionCard(
                 disabledContainerColor = CharcoalDepth,
                 disabledContentColor = AshMuted
             ),
-            modifier = Modifier.height(42.dp)
+            modifier = Modifier
+                .height(48.dp)
+                .let { m -> if (buttonTestTag != null) m.testTag(buttonTestTag) else m }
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(3.dp))

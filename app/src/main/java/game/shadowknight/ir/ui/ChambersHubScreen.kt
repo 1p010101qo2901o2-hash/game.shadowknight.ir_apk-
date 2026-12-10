@@ -555,7 +555,7 @@ private fun QuickForgeBody(
         }
         ForgeTile(
             title = "زره سایه +${PersianDigits.format(save.armorUpgrade)}",
-            stat = "جان: ${PersianDigits.format(save.maxHp)}",
+            stat = "دفاع ${PersianDigits.format(save.armorDefensePercent)}٪ • جان ${PersianDigits.format(save.maxHp)}",
             cost = save.armorUpgradeCost,
             enabled = save.soulShards >= save.armorUpgradeCost,
             modifier = Modifier.weight(1f)

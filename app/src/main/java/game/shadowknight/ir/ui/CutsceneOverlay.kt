@@ -34,14 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -557,78 +554,79 @@ private fun DrawScope.drawCutsceneAtmosphere(
     atmosphere: ShotAtmosphere,
     alphaScale: Float
 ) {
-    val dropBmp = BitmapBank.get(resources, R.drawable.spr_vfx_ember_drop, 64)
-    val blobBmp = BitmapBank.get(resources, R.drawable.spr_vfx_glow_blob, 96)
+    val goldGlow = BitmapBank.get(resources, R.drawable.spr_vfx_glow_gold, 96)
+    val silverGlow = BitmapBank.get(resources, R.drawable.spr_vfx_glow_silver, 96)
+    val ashGlow = BitmapBank.get(resources, R.drawable.spr_vfx_glow_ash, 96)
     val count = if (atmosphere == ShotAtmosphere.STORM) 34 else 24
     for (i in 0 until count) {
         val seed = i * 173.3f + 41f
+        val fIdx = ((time * 7f).toInt() + i) and 1
         when (atmosphere) {
-            ShotAtmosphere.EMBER -> if (dropBmp != null) {
+            ShotAtmosphere.EMBER -> {
+                val dropRes = when {
+                    i % 3 == 0 -> if (fIdx == 0) R.drawable.spr_vfx_drop_gold_1 else R.drawable.spr_vfx_drop_gold_2
+                    else -> if (fIdx == 0) R.drawable.spr_vfx_drop_flame_1 else R.drawable.spr_vfx_drop_flame_2
+                }
+                val dropBmp = BitmapBank.get(resources, dropRes, 64) ?: continue
                 val x = ((seed * 13f + sin(time * 1.8f + i) * 26f + time * (16f + (i % 4) * 7f)) % size.width + size.width) % size.width
                 val y = size.height - ((seed * 9f + time * (46f + (i % 5) * 14f)) % size.height)
-                val col = if (i % 3 == 0) Color(0xFFFDE047) else Color(0xFFEA580C)
                 val sz = (9 + (i % 3) * 4)
                 drawImage(
                     image = dropBmp,
                     dstOffset = IntOffset((x - sz * 0.5f).roundToInt(), (y - sz * 0.5f).roundToInt()),
                     dstSize = IntSize(sz, (sz * 1.25f).roundToInt()),
                     alpha = (0.65f * alphaScale).coerceIn(0f, 1f),
-                    colorFilter = ColorFilter.tint(col, BlendMode.Modulate),
                     filterQuality = FilterQuality.Low
                 )
             }
-            ShotAtmosphere.GOLD_DUST -> if (blobBmp != null) {
+            ShotAtmosphere.GOLD_DUST -> if (goldGlow != null) {
                 val x = ((seed * 11f + sin(time * 0.9f + i) * 20f) % size.width + size.width) % size.width
                 val y = size.height - ((seed * 7f + time * (20f + (i % 3) * 9f)) % size.height)
                 val pulse = 0.35f + 0.35f * sin(time * 2.4f + i * 1.7f)
                 val sz = (8 + (i % 2) * 5)
                 drawImage(
-                    image = blobBmp,
+                    image = goldGlow,
                     dstOffset = IntOffset((x - sz * 0.5f).roundToInt(), (y - sz * 0.5f).roundToInt()),
                     dstSize = IntSize(sz, sz),
                     alpha = (pulse * alphaScale).coerceIn(0f, 1f),
-                    colorFilter = ColorFilter.tint(Color(0xFFFBBF24), BlendMode.Modulate),
                     filterQuality = FilterQuality.Low
                 )
             }
-            ShotAtmosphere.STORM -> if (dropBmp != null) {
+            ShotAtmosphere.STORM -> {
+                val rainRes = if (fIdx == 0) R.drawable.spr_vfx_drop_rain_1 else R.drawable.spr_vfx_drop_rain_2
+                val rainBmp = BitmapBank.get(resources, rainRes, 64) ?: continue
                 val x = ((seed * 19f - time * (240f + (i % 4) * 60f)) % size.width + size.width) % size.width
                 val y = ((seed * 23f + time * (460f + (i % 3) * 90f)) % size.height)
-                rotate(degrees = 22f, pivot = Offset(x, y)) {
-                    drawImage(
-                        image = dropBmp,
-                        dstOffset = IntOffset((x - 3f).roundToInt(), (y - 12f).roundToInt()),
-                        dstSize = IntSize(6, 24),
-                        alpha = (0.34f * alphaScale).coerceIn(0f, 1f),
-                        colorFilter = ColorFilter.tint(Color(0xFFCBD5E1), BlendMode.Modulate),
-                        filterQuality = FilterQuality.Low
-                    )
-                }
+                drawImage(
+                    image = rainBmp,
+                    dstOffset = IntOffset((x - 9f).roundToInt(), (y - 12f).roundToInt()),
+                    dstSize = IntSize(18, 24),
+                    alpha = (0.40f * alphaScale).coerceIn(0f, 1f),
+                    filterQuality = FilterQuality.Low
+                )
             }
-            ShotAtmosphere.SOUL_MIST -> if (blobBmp != null) {
+            ShotAtmosphere.SOUL_MIST -> if (silverGlow != null) {
                 val x = ((seed * 11f + cos(time * 0.8f + i) * 32f) % size.width + size.width) % size.width
                 val y = size.height - ((seed * 13f + time * (24f + (i % 4) * 8f)) % size.height)
                 val pulse = 0.25f + 0.28f * sin(time * 2.0f + i)
                 val sz = (10 + (i % 3) * 4)
                 drawImage(
-                    image = blobBmp,
+                    image = silverGlow,
                     dstOffset = IntOffset((x - sz * 0.5f).roundToInt(), (y - sz * 0.5f).roundToInt()),
                     dstSize = IntSize(sz, sz),
                     alpha = (pulse * alphaScale).coerceIn(0f, 1f),
-                    colorFilter = ColorFilter.tint(Color(0xFFE2E8F0), BlendMode.Modulate),
                     filterQuality = FilterQuality.Low
                 )
             }
-            ShotAtmosphere.ASH -> if (blobBmp != null) {
+            ShotAtmosphere.ASH -> if (ashGlow != null) {
                 val x = ((seed * 11f - time * (28f + (i % 4) * 8f) + sin(time + i) * 14f) % size.width + size.width) % size.width
                 val y = ((seed * 13f + time * (32f + (i % 3) * 10f)) % size.height)
                 val sz = (8 + (i % 3) * 3)
                 drawImage(
-                    image = blobBmp,
+                    image = ashGlow,
                     dstOffset = IntOffset((x - sz * 0.5f).roundToInt(), (y - sz * 0.5f).roundToInt()),
                     dstSize = IntSize(sz, sz),
                     alpha = (0.34f * alphaScale).coerceIn(0f, 1f),
-                    colorFilter = ColorFilter.tint(Color(0xFFCBD5E1), BlendMode.Modulate),
                     filterQuality = FilterQuality.Low
                 )
             }

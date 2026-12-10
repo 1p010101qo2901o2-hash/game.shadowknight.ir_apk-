@@ -25,18 +25,16 @@ import game.shadowknight.ir.data.BreakableKind
 import game.shadowknight.ir.data.EnemyKind
 import game.shadowknight.ir.data.GateKind
 import game.shadowknight.ir.data.PlatformStyle
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Pure textured-sprite & painterly canvas renderer for Shadow Knight stages.
- * Zero code-drawn geometric shapes/particles (no drawCircle/drawOval/drawArc/drawLine/drawRoundRect);
- * every aura, spark, shadow, bridge, portal, projectile, shield, and whip uses illustrated artwork.
+ * Pure frame-by-frame illustrated sprite & painterly canvas renderer for Shadow Knight stages.
+ * Zero code-drawn geometric shapes/particles and zero code-faked pose stretching/tilting/tinting;
+ * every pose, wind sway, shockwave, projectile, glow, and weather effect uses dedicated illustrated frames.
  */
 object StageRenderer {
 
@@ -280,15 +278,16 @@ object StageRenderer {
                         alpha = if (e.phaseTwo) 0.44f else 0.30f
                     )
                     if (e.phaseTwo) {
-                        val shockBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shockwave, 512)
+                        val shockIdx = ((engine.time * 9f).toInt() % 3 + 3) % 3
+                        val shockRes = SHOCK_CRIMSON_FRAMES[shockIdx]
+                        val shockBmp = BitmapBank.get(resources, shockRes, 512)
                         if (shockBmp != null) {
-                            val sz = e.kind.height * (1.28f + 0.08f * sin(engine.time * 12f))
+                            val sz = e.kind.height * 1.32f
                             drawImage(
                                 image = shockBmp,
                                 dstOffset = IntOffset((e.x - sz * 0.5f).roundToInt(), (e.y - e.kind.height * 0.55f - sz * 0.5f).roundToInt()),
                                 dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                                alpha = 0.28f,
-                                colorFilter = ColorFilter.tint(Color(0xFFDC2626), BlendMode.Modulate),
+                                alpha = 0.42f,
                                 filterQuality = FilterQuality.Medium
                             )
                         }
@@ -298,18 +297,20 @@ object StageRenderer {
                     drawContactShadow(resources, e.x, e.y, e.kind.width * 1.05f, 22f, 0.72f)
                 }
                 val phaseOffset = (e.hashCode() and 0xFF) * 0.13f
-                val useFrame2 = when {
-                    e.state == EnemyState.TELEGRAPH || e.state == EnemyState.ATTACK -> true
-                    e.kind == EnemyKind.BAT -> (((engine.time * 7.5f + phaseOffset).toInt()) % 2 == 1)
-                    abs(e.vx) > 18f -> (((engine.time * 4.8f + phaseOffset).toInt()) % 2 == 1)
-                    e.kind == EnemyKind.MAGE -> (((engine.time * 2.4f + phaseOffset).toInt()) % 2 == 1)
-                    else -> false
+                val isDodging = e.dodgeInvulnTimer > 0f || e.state == EnemyState.DODGE
+                val (frames, fps) = when {
+                    e.state == EnemyState.TELEGRAPH -> e.kind.telegraphFrames to 6.5f
+                    e.state == EnemyState.ATTACK -> e.kind.attackFrames to 8.0f
+                    isDodging -> e.kind.dodgeFrames to 6.0f
+                    e.kind == EnemyKind.BAT -> e.kind.moveFrames to 7.8f
+                    abs(e.vx) > 18f || e.state == EnemyState.DROPPING -> e.kind.moveFrames to 5.4f
+                    else -> e.kind.idleFrames to 3.2f
                 }
-                val frameRes = if (useFrame2) e.kind.spriteRes2 else e.kind.spriteRes
+                val fIdx = if (frames.size <= 1) 0 else (((engine.time * fps + phaseOffset).toInt() % frames.size + frames.size) % frames.size)
+                val frameRes = frames.getOrElse(fIdx) { e.kind.spriteRes }
                 val bmp = BitmapBank.get(resources, frameRes, 512)
                 val shouldFlip = e.facingRight != e.kind.spriteFacesRight
                 if (bmp != null) {
-                    val isDodging = e.dodgeInvulnTimer > 0f || e.state == EnemyState.DODGE
                     if (isDodging) {
                         drawAnchoredSprite(
                             bmp = bmp,
@@ -331,12 +332,13 @@ object StageRenderer {
                         tint = if (e.hurtFlash > 0f) Color(0xCCFFFFFF) else null
                     )
                 }
-                // Active frontal tower-shield energy barrier for BRUTE (drawn with illustrated shield texture)
+                // Active frontal tower-shield energy barrier for BRUTE (multi-frame illustrated shield)
                 if (e.kind == EnemyKind.BRUTE && e.shieldBrokenTimer <= 0f && e.state != EnemyState.ATTACK && e.state != EnemyState.COOLDOWN) {
                     val sDir = if (e.facingRight) 1f else -1f
-                    val shieldBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shield, 512)
+                    val shieldRes = SHIELD_FRAMES[((engine.time * 6f).toInt() and 1)]
+                    val shieldBmp = BitmapBank.get(resources, shieldRes, 512)
                     if (shieldBmp != null) {
-                        val pulse = 0.55f + 0.30f * sin(engine.time * 6f)
+                        val pulse = 0.62f + 0.24f * sin(engine.time * 6f)
                         drawAnchoredSprite(
                             bmp = shieldBmp,
                             footX = e.x + sDir * 36f,
@@ -383,8 +385,7 @@ object StageRenderer {
                             image = barBmp,
                             dstOffset = IntOffset(bx.roundToInt(), by.roundToInt()),
                             dstSize = IntSize(bw.roundToInt(), bh.roundToInt()),
-                            alpha = 0.34f,
-                            colorFilter = ColorFilter.tint(Color(0xFF1F242D), BlendMode.Modulate),
+                            alpha = 0.24f,
                             filterQuality = FilterQuality.Medium
                         )
                         // Active filled crimson bar clipped cleanly inside iron bezel
@@ -411,8 +412,10 @@ object StageRenderer {
                 drawContactShadow(resources, twin.x, twin.y, 82f, 20f, 0.72f * alphaFade)
                 if (bmp != null) {
                     val drawH = when (twin.anim) {
-                        HeroAnim.SLASH1, HeroAnim.SLASH2 -> 158f
-                        HeroAnim.DASH -> 144f
+                        HeroAnim.CROUCH1, HeroAnim.CROUCH2 -> 118f
+                        HeroAnim.SLASH1, HeroAnim.SLASH1B, HeroAnim.SLASH2, HeroAnim.SLASH2B, HeroAnim.SLASH3A, HeroAnim.SLASH3B -> 158f
+                        HeroAnim.DASH, HeroAnim.DASH2 -> 144f
+                        HeroAnim.ABSORB, HeroAnim.ABSORB2, HeroAnim.ABSORB3 -> 196f
                         else -> 148f
                     }
                     // Faint pale moonlight rim echo slightly offset behind twin
@@ -441,52 +444,48 @@ object StageRenderer {
                     val eyeY = twin.y - 102f
                     drawVfxGlow(resources, eyeX, eyeY, 12f, 8f, Color(0xFFF8FAFC), alphaFade * 0.95f)
                 }
-                // Hand-painted crescent slash VFX while the twin strikes
+                // Multi-frame illustrated crescent slash VFX while the twin strikes
                 if (twin.slashTimer > 0f) {
                     val maxT = if (twin.slashStep == 3) 0.26f else 0.19f
                     val p = 1f - (twin.slashTimer / maxT).coerceIn(0f, 1f)
                     val sa = (1f - p * p).coerceIn(0f, 1f)
                     val sDir = if (twin.facingRight) 1f else -1f
-                    val slashBmp = BitmapBank.get(resources, R.drawable.spr_vfx_slash_arc, 512)
+                    val frameArr = if (twin.slashStep == 2) SLASH_UP_FRAMES else SLASH_DOWN_FRAMES
+                    val slashBmp = BitmapBank.get(resources, frameArr[(p * 4f).toInt().coerceIn(0, 3)], 512)
                     if (slashBmp != null) {
-                        val sz = if (twin.slashStep == 3) 220f else 172f
+                        val sz = if (twin.slashStep == 3) 216f else 174f
                         val cx = twin.x + sDir * 36f
                         val cy = twin.y - 68f
-                        withTransform({
-                            translate(left = cx, top = cy)
-                            if (!twin.facingRight) scale(-1f, 1f, pivot = Offset.Zero)
-                            rotate(degrees = -18f + p * 34f, pivot = Offset.Zero)
-                        }) {
-                            drawImage(
-                                image = slashBmp,
-                                dstOffset = IntOffset((-sz * 0.5f).roundToInt(), (-sz * 0.5f).roundToInt()),
-                                dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                                alpha = sa * 0.92f,
-                                filterQuality = FilterQuality.Medium
-                            )
-                        }
+                        drawAnchoredSprite(
+                            bmp = slashBmp,
+                            footX = cx,
+                            footY = cy + sz * 0.5f,
+                            targetHeight = sz,
+                            flipHorizontal = !twin.facingRight,
+                            alpha = sa * 0.92f,
+                            tint = null
+                        )
                     }
                 }
             }
 
-            // 9c. Defeated foe's ACTUAL ghostly sprite rising & streaming straight into the upright Shadow Sword!
+            // 9c. Defeated foe's ACTUAL ghostly sprite rising cleanly toward the upright Shadow Sword (zero scale distortion!)
             for (pe in engine.phantomEchoes) {
                 val p = (pe.age / pe.maxAge.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
-                val bmp = BitmapBank.get(resources, pe.kind.spriteRes, 512) ?: continue
+                val echoFrames = pe.kind.moveFrames.ifEmpty { listOf(pe.kind.spriteRes) }
+                val echoRes = echoFrames[((pe.age * 7f).toInt() % echoFrames.size)]
+                val bmp = BitmapBank.get(resources, echoRes, 512) ?: continue
                 val tipX = engine.swordTipX()
                 val tipY = engine.swordTipY()
                 val pull = ((p - 0.25f) / 0.75f).coerceIn(0f, 1f).let { it * it }
                 val startY = pe.y - (p.coerceAtMost(0.35f) / 0.35f) * 68f
                 val drawX = pe.x + (tipX - pe.x) * pull
                 val drawY = startY + (tipY + pe.kind.height * 0.25f - startY) * pull
-                val shrink = (1f - pull * 0.80f).coerceAtLeast(0.18f)
-                val stretchY = shrink * (1f + pull * 0.45f)
-                val stretchX = shrink * (1f - pull * 0.22f).coerceAtLeast(0.14f)
-                val alpha = ((1f - p * 0.92f) * 0.92f).coerceIn(0f, 0.92f)
+                val alpha = ((1f - p * 0.92f) * 0.90f).coerceIn(0f, 0.90f)
                 val shouldFlip = pe.facingRight != pe.kind.spriteFacesRight
 
                 // Silver spectral bloom bead stream connecting the enemy's soul straight to the raised blade
-                val tetherStartY = drawY - pe.kind.height * 0.42f * shrink
+                val tetherStartY = drawY - pe.kind.height * 0.42f
                 for (step in 1..6) {
                     val st = step / 7f
                     val bx = drawX + (tipX - drawX) * st
@@ -501,34 +500,27 @@ object StageRenderer {
                     )
                 }
 
-                withTransform({
-                    translate(left = drawX, top = drawY)
-                    scale(scaleX = stretchX, scaleY = stretchY, pivot = Offset.Zero)
-                    translate(left = -drawX, top = -drawY)
-                }) {
-                    drawAnchoredSprite(
-                        bmp = bmp,
-                        footX = drawX,
-                        footY = drawY,
-                        targetHeight = pe.kind.height * 1.28f,
-                        flipHorizontal = shouldFlip,
-                        alpha = alpha * 0.72f,
-                        tint = Color(0xFFF1F5F9)
-                    )
-                    drawAnchoredSprite(
-                        bmp = bmp,
-                        footX = drawX,
-                        footY = drawY - 2f,
-                        targetHeight = pe.kind.height * 1.20f,
-                        flipHorizontal = shouldFlip,
-                        alpha = alpha * 0.65f,
-                        tint = if (p < 0.55f) Color(0xFF94A3B8) else Color(0xFF0A0D14)
-                    )
-                }
+                drawAnchoredSprite(
+                    bmp = bmp,
+                    footX = drawX,
+                    footY = drawY,
+                    targetHeight = pe.kind.height * 1.18f,
+                    flipHorizontal = shouldFlip,
+                    alpha = alpha * 0.70f,
+                    tint = Color(0xFFF1F5F9)
+                )
+                drawAnchoredSprite(
+                    bmp = bmp,
+                    footX = drawX,
+                    footY = drawY - 2f,
+                    targetHeight = pe.kind.height * 1.14f,
+                    flipHorizontal = shouldFlip,
+                    alpha = alpha * 0.62f,
+                    tint = if (p < 0.55f) Color(0xFF94A3B8) else Color(0xFF0A0D14)
+                )
             }
 
-            // 9d. Illustrated horned Phantom Soul Wisps streaming on painterly mist beads right into the Shadow Sword!
-            val wispBmp = BitmapBank.get(resources, R.drawable.spr_vfx_soul_wisp, 512)
+            // 9d. Multi-frame Phantom Soul Wisps streaming straight into the Shadow Sword!
             for (orb in engine.soulOrbs) {
                 if (orb.age < orb.delay) continue
                 val nTrail = orb.trail.size
@@ -540,86 +532,76 @@ object StageRenderer {
                         drawVfxGlow(resources, tx, ty, (4f + 7f * frac) * orb.scale, Color(0xFFF8FAFC), 0.46f * frac)
                     }
                 }
+                val wispRes = WISP_FRAMES[((orb.age * 12f).toInt() % WISP_FRAMES.size + WISP_FRAMES.size) % WISP_FRAMES.size]
+                val wispBmp = BitmapBank.get(resources, wispRes, 512)
                 if (wispBmp != null) {
                     val drawW = 104f * orb.scale
                     val drawH = drawW * (wispBmp.height.toFloat() / wispBmp.width.coerceAtLeast(1))
-                    withTransform({
-                        translate(left = orb.x, top = orb.y)
-                        rotate(degrees = orb.angle, pivot = Offset.Zero)
-                    }) {
-                        drawImage(
-                            image = wispBmp,
-                            dstOffset = IntOffset((-drawW * 0.65f).roundToInt(), (-drawH * 0.5f).roundToInt()),
-                            dstSize = IntSize(drawW.roundToInt(), drawH.roundToInt()),
-                            alpha = 0.96f,
-                            filterQuality = FilterQuality.Medium
-                        )
-                    }
+                    drawAnchoredSprite(
+                        bmp = wispBmp,
+                        footX = orb.x,
+                        footY = orb.y + drawH * 0.5f,
+                        targetHeight = drawH,
+                        flipHorizontal = orb.vx < 0f,
+                        alpha = 0.96f,
+                        tint = null
+                    )
                 }
             }
 
-            // 10. Hero living shadow aura + ground shadow + sprite
+            // 10. Hero living shadow aura + ground shadow + pure frame-by-frame illustrated sprite
             val auraPulse = 1f + 0.08f * sin(engine.time * 6f)
             drawVfxGlow(resources, engine.heroX, engine.heroY - 62f, 84f * auraPulse, Color(0xFF040406), 0.58f)
             drawContactShadow(resources, engine.heroX, engine.heroY, 84f, 20f, 0.78f)
             val heroBmp = heroBitmapFor(engine.heroAnim, resources)
             if (heroBmp != null) {
                 val drawHeight = when (engine.heroAnim) {
-                    HeroAnim.ABSORB -> 206f
-                    HeroAnim.SLASH1, HeroAnim.SLASH2 -> 162f
-                    HeroAnim.DASH -> 146f
+                    HeroAnim.CROUCH1, HeroAnim.CROUCH2 -> 118f
+                    HeroAnim.ABSORB, HeroAnim.ABSORB2, HeroAnim.ABSORB3 -> 202f
+                    HeroAnim.SLASH1, HeroAnim.SLASH1B, HeroAnim.SLASH2, HeroAnim.SLASH2B, HeroAnim.SLASH3A, HeroAnim.SLASH3B -> 162f
+                    HeroAnim.DASH, HeroAnim.DASH2 -> 146f
                     else -> 152f
                 }
                 val blinkAlpha = if (engine.invulnTimer > 0f && engine.dashTimer <= 0f && ((engine.time * 24f).toInt() % 2 == 0)) 0.55f else 1f
-                withTransform({
-                    translate(left = engine.heroX, top = engine.heroY + 2f)
-                    rotate(degrees = engine.heroTiltDeg, pivot = Offset.Zero)
-                    scale(scaleX = engine.heroScaleX, scaleY = engine.heroScaleY, pivot = Offset.Zero)
-                    translate(left = -engine.heroX, top = -(engine.heroY + 2f))
-                }) {
-                    drawAnchoredSprite(
-                        bmp = heroBmp,
-                        footX = engine.heroX,
-                        footY = engine.heroY + 2f,
-                        targetHeight = drawHeight,
-                        flipHorizontal = !engine.heroFacingRight,
-                        alpha = blinkAlpha,
-                        tint = if (engine.hurtFlashTimer > 0f) Color(0xBBDC2626) else null
-                    )
-                }
+                drawAnchoredSprite(
+                    bmp = heroBmp,
+                    footX = engine.heroX,
+                    footY = engine.heroY + 2f,
+                    targetHeight = drawHeight,
+                    flipHorizontal = !engine.heroFacingRight,
+                    alpha = blinkAlpha,
+                    tint = if (engine.hurtFlashTimer > 0f) Color(0xBBDC2626) else null
+                )
             }
 
-            // 11. Hand-painted crescent Sword Slash VFX & Soul-Absorption Vortex on the blade!
+            // 11. Multi-frame crescent Sword Slash VFX & Soul-Absorption Vortex on the blade!
             if (engine.slashArcTimer > 0f) {
                 drawSwordSlashArc(engine, resources)
             }
             if (engine.swordAbsorbTimer > 0f) {
                 val p = 1f - (engine.swordAbsorbTimer / 0.42f).coerceIn(0f, 1f)
                 val a = (1f - p * p).coerceIn(0f, 1f)
-                val vortexBmp = BitmapBank.get(resources, R.drawable.spr_vfx_soul_vortex, 512)
+                val vortexRes = VORTEX_FRAMES[(p * 4f).toInt().coerceIn(0, 3)]
+                val vortexBmp = BitmapBank.get(resources, vortexRes, 512)
                 val vx = engine.swordTipX()
                 val vy = engine.swordTipY()
-                val sz = (78f + (1f - p) * 112f) * engine.swordAbsorbScale
+                val sz = 148f * engine.swordAbsorbScale
                 if (vortexBmp != null) {
-                    withTransform({
-                        translate(left = vx, top = vy)
-                        rotate(degrees = p * 210f, pivot = Offset.Zero)
-                    }) {
-                        drawImage(
-                            image = vortexBmp,
-                            dstOffset = IntOffset((-sz * 0.5f).roundToInt(), (-sz * 0.5f).roundToInt()),
-                            dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                            alpha = a,
-                            filterQuality = FilterQuality.Medium
-                        )
-                    }
+                    drawImage(
+                        image = vortexBmp,
+                        dstOffset = IntOffset((vx - sz * 0.5f).roundToInt(), (vy - sz * 0.5f).roundToInt()),
+                        dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
+                        alpha = a,
+                        filterQuality = FilterQuality.Medium
+                    )
                 }
             }
 
-            // Illustrated glowing rune Guard / Parry shield barrier in front of the hero
+            // Multi-frame glowing rune Guard / Parry shield barrier in front of the hero
             if (engine.isGuarding) {
                 val gDir = if (engine.heroFacingRight) 1f else -1f
-                val shieldBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shield, 512)
+                val shieldRes = SHIELD_FRAMES[((engine.time * 6f).toInt() and 1)]
+                val shieldBmp = BitmapBank.get(resources, shieldRes, 512)
                 if (shieldBmp != null) {
                     drawVfxGlow(resources, engine.heroX + gDir * 30f, engine.heroY - 62f, 54f, Color(0xFFE2E8F0), 0.34f)
                     drawAnchoredSprite(
@@ -634,13 +616,15 @@ object StageRenderer {
                 }
             }
 
-            // 12. Illustrated Flame Whip fiery lash texture
+            // 12. Multi-frame Flame Whip fiery lash sequence
             engine.whipVisual?.let { w ->
-                val whipBmp = BitmapBank.get(resources, R.drawable.spr_vfx_whip, 512)
+                val p = (1f - (w.timer / 0.26f).coerceIn(0f, 1f))
+                val whipRes = WHIP_FRAMES[(p * 4f).toInt().coerceIn(0, 3)]
+                val whipBmp = BitmapBank.get(resources, whipRes, 512)
                 if (whipBmp != null) {
-                    val alpha = (w.timer / 0.30f).coerceIn(0f, 1f)
+                    val alpha = (w.timer / 0.26f).coerceIn(0f, 1f)
                     val whipW = w.length
-                    val whipH = (whipW * (whipBmp.height.toFloat() / whipBmp.width.coerceAtLeast(1))).coerceIn(66f, 128f)
+                    val whipH = (whipW * (whipBmp.height.toFloat() / whipBmp.width.coerceAtLeast(1))).coerceIn(72f, 134f)
                     val cx = w.startX + w.dir * (whipW * 0.5f)
                     val cy = w.startY
                     withTransform({
@@ -658,21 +642,21 @@ object StageRenderer {
                 }
             }
 
-            // 13. Illustrated Elemental Shockwave blast (Gauntlet / Helm / Ultimate)
+            // 13. Pre-baked multi-frame Elemental Shockwave blast (Gauntlet / Helm)
             if (engine.shockwaveTimer > 0f) {
                 val p = 1f - (engine.shockwaveTimer / 0.42f).coerceIn(0f, 1f)
                 val alpha = (1f - p * p).coerceIn(0f, 1f)
-                val shockBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shockwave, 512)
-                val sz = 110f + p * 340f
+                val shockRes = shockwaveFramesFor(engine.shockwaveColor)[(p * 3f).toInt().coerceIn(0, 2)]
+                val shockBmp = BitmapBank.get(resources, shockRes, 512)
+                val sz = 320f
                 val cy = engine.shockwaveY - 12f
-                drawVfxGlow(resources, engine.shockwaveX, cy, sz * 0.45f, engine.shockwaveColor, alpha * 0.45f)
+                drawVfxGlow(resources, engine.shockwaveX, cy, 136f, engine.shockwaveColor, alpha * 0.45f)
                 if (shockBmp != null) {
                     drawImage(
                         image = shockBmp,
                         dstOffset = IntOffset((engine.shockwaveX - sz * 0.5f).roundToInt(), (cy - sz * 0.5f).roundToInt()),
                         dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                        alpha = alpha * 0.92f,
-                        colorFilter = ColorFilter.tint(engine.shockwaveColor, BlendMode.Modulate),
+                        alpha = alpha * 0.94f,
                         filterQuality = FilterQuality.Medium
                     )
                 }
@@ -683,7 +667,7 @@ object StageRenderer {
                 drawProjectile(pr, resources)
             }
 
-            // 15. Painted smoke puffs & elemental spark motes (ZERO geometric shapes)
+            // 15. Pre-baked smoke puffs & elemental spark motes (ZERO geometric shapes or code tinting)
             for (pt in engine.particles) {
                 val a = (pt.life / pt.maxLife).coerceIn(0f, 1f)
                 val lum = (pt.color.red + pt.color.green + pt.color.blue) / 3f
@@ -691,7 +675,8 @@ object StageRenderer {
                     drawVfxGlow(resources, pt.x, pt.y, pt.radius * 2.1f, pt.color, a * 0.85f)
                 } else {
                     val sz = (pt.radius * 2.8f).coerceAtLeast(6f)
-                    drawEmberDrop(resources, pt.x, pt.y, sz, sz * 1.15f, pt.color, a * 0.92f, 0f)
+                    val dropFrame = if (a > 0.5f) 0 else 1
+                    drawEmberDrop(resources, pt.x, pt.y, sz, sz * 1.15f, pt.color, a * 0.92f, dropFrame)
                 }
             }
 
@@ -705,34 +690,27 @@ object StageRenderer {
             }
         }
 
-        // 17. Foreground per-realm weather particles (illustrated ember drops & glow ash)
+        // 17. Foreground per-realm weather particles (pre-baked ember drops, glow ash & pre-tilted rain)
         drawRealmWeather(engine.stage.style, engine.time, resources)
 
-        // 18. Screen-space Shadow Wrath Ultimate razor slash arcs (illustrated slash arc sprite)
-        val ultSlashBmp = if (engine.shadowSlashes.isNotEmpty()) BitmapBank.get(resources, R.drawable.spr_vfx_slash_arc, 512) else null
+        // 18. Screen-space multi-frame slash arcs if active
         for (sl in engine.shadowSlashes) {
             val a = (sl.life / sl.maxLife).coerceIn(0f, 1f)
+            val fIdx = ((1f - a) * 4f).toInt().coerceIn(0, 3)
+            val ultSlashBmp = BitmapBank.get(resources, SLASH_DOWN_FRAMES[fIdx], 512) ?: continue
             val p1 = Offset(size.width * sl.x1, size.height * sl.y1)
             val p2 = Offset(size.width * sl.x2, size.height * sl.y2)
             val cx = (p1.x + p2.x) * 0.5f
             val cy = (p1.y + p2.y) * 0.5f
             val len = hypot(p2.x - p1.x, p2.y - p1.y).coerceAtLeast(80f)
-            val deg = (atan2(p2.y - p1.y, p2.x - p1.x) * 180.0 / PI).toFloat()
-            if (ultSlashBmp != null) {
-                val h = (sl.thickness * 7.5f).coerceIn(68f, 180f)
-                withTransform({
-                    translate(left = cx, top = cy)
-                    rotate(degrees = deg, pivot = Offset.Zero)
-                }) {
-                    drawImage(
-                        image = ultSlashBmp,
-                        dstOffset = IntOffset((-len * 0.5f).roundToInt(), (-h * 0.5f).roundToInt()),
-                        dstSize = IntSize(len.roundToInt(), h.roundToInt()),
-                        alpha = a * 0.94f,
-                        filterQuality = FilterQuality.Medium
-                    )
-                }
-            }
+            val h = (sl.thickness * 7.5f).coerceIn(68f, 180f)
+            drawImage(
+                image = ultSlashBmp,
+                dstOffset = IntOffset((cx - len * 0.5f).roundToInt(), (cy - h * 0.5f).roundToInt()),
+                dstSize = IntSize(len.roundToInt(), h.roundToInt()),
+                alpha = a * 0.94f,
+                filterQuality = FilterQuality.Medium
+            )
         }
 
         // 19. Subtle cinematic vignette + low-HP pulsing crimson border + impact flashes
@@ -763,6 +741,138 @@ object StageRenderer {
         }
     }
 
+    private val SLASH_DOWN_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_slash_1,
+        R.drawable.spr_vfx_slash_2,
+        R.drawable.spr_vfx_slash_3,
+        R.drawable.spr_vfx_slash_4
+    )
+    private val SLASH_UP_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_slash_up_1,
+        R.drawable.spr_vfx_slash_up_2,
+        R.drawable.spr_vfx_slash_up_3,
+        R.drawable.spr_vfx_slash_up_4
+    )
+    private val VORTEX_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_vortex_1,
+        R.drawable.spr_vfx_vortex_2,
+        R.drawable.spr_vfx_vortex_3,
+        R.drawable.spr_vfx_vortex_4
+    )
+    private val SHIELD_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shield_1,
+        R.drawable.spr_vfx_shield_2
+    )
+    private val WHIP_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_whip_1,
+        R.drawable.spr_vfx_whip_2,
+        R.drawable.spr_vfx_whip_3,
+        R.drawable.spr_vfx_whip_4
+    )
+    private val WISP_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_soul_wisp_1,
+        R.drawable.spr_vfx_soul_wisp_2,
+        R.drawable.spr_vfx_soul_wisp_3
+    )
+    private val STORM_WHEEL_FRAMES = intArrayOf(
+        R.drawable.spr_proj_storm_wheel_1,
+        R.drawable.spr_proj_storm_wheel_2,
+        R.drawable.spr_proj_storm_wheel_3,
+        R.drawable.spr_proj_storm_wheel_4
+    )
+    private val SHADOW_WAVE_FRAMES = intArrayOf(
+        R.drawable.spr_proj_shadow_wave_1,
+        R.drawable.spr_proj_shadow_wave_2,
+        R.drawable.spr_proj_shadow_wave_3
+    )
+    private val MAGE_ORB_FRAMES = intArrayOf(
+        R.drawable.spr_proj_mage_1,
+        R.drawable.spr_proj_mage_2,
+        R.drawable.spr_proj_mage_3
+    )
+    private val WIND_BOLT_FRAMES = intArrayOf(
+        R.drawable.spr_proj_wind_1,
+        R.drawable.spr_proj_wind_2,
+        R.drawable.spr_proj_wind_3
+    )
+    private val FLAME_WAVE_FRAMES = intArrayOf(
+        R.drawable.spr_proj_flame_1,
+        R.drawable.spr_proj_flame_2,
+        R.drawable.spr_proj_flame_3
+    )
+    private val LIGHTNING_ARC_FRAMES = intArrayOf(
+        R.drawable.spr_proj_lightning_1,
+        R.drawable.spr_proj_lightning_2,
+        R.drawable.spr_proj_lightning_3
+    )
+    private val SHOCK_EARTH_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shock_earth_1,
+        R.drawable.spr_vfx_shock_earth_2,
+        R.drawable.spr_vfx_shock_earth_3
+    )
+    private val SHOCK_WIND_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shock_wind_1,
+        R.drawable.spr_vfx_shock_wind_2,
+        R.drawable.spr_vfx_shock_wind_3
+    )
+    private val SHOCK_CRIMSON_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shock_crimson_1,
+        R.drawable.spr_vfx_shock_crimson_2,
+        R.drawable.spr_vfx_shock_crimson_3
+    )
+    private val SHOCK_JADE_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shock_jade_1,
+        R.drawable.spr_vfx_shock_jade_2,
+        R.drawable.spr_vfx_shock_jade_3
+    )
+    private val SHOCK_SILVER_FRAMES = intArrayOf(
+        R.drawable.spr_vfx_shock_silver_1,
+        R.drawable.spr_vfx_shock_silver_2,
+        R.drawable.spr_vfx_shock_silver_3
+    )
+
+    @DrawableRes
+    private fun glowResFor(color: Color): Int {
+        val lum = (color.red + color.green + color.blue) / 3f
+        return when {
+            lum < 0.14f -> R.drawable.spr_vfx_glow_shadow
+            color.red > 0.72f && color.green < 0.35f && color.blue < 0.35f -> R.drawable.spr_vfx_glow_crimson
+            color.green > 0.60f && color.red < 0.45f && color.blue < 0.65f -> R.drawable.spr_vfx_glow_emerald
+            color.green > 0.30f && color.red < 0.30f && color.blue < 0.45f -> R.drawable.spr_vfx_glow_leaf
+            color.blue > 0.78f && color.red < 0.65f -> R.drawable.spr_vfx_glow_sky
+            color.red > 0.80f && color.green > 0.65f && color.blue < 0.45f -> R.drawable.spr_vfx_glow_gold
+            color.red > 0.75f && color.green in 0.30f..0.70f && color.blue < 0.35f -> R.drawable.spr_vfx_glow_flame
+            color.red > 0.45f && color.green > 0.25f && color.blue < 0.45f -> R.drawable.spr_vfx_glow_wood
+            lum > 0.80f -> R.drawable.spr_vfx_glow_silver
+            else -> R.drawable.spr_vfx_glow_ash
+        }
+    }
+
+    @DrawableRes
+    private fun dropResFor(color: Color, frameIdx: Int): Int {
+        val f = frameIdx and 1
+        return when {
+            color.green > 0.40f && color.red < 0.45f && color.blue < 0.55f ->
+                if (f == 0) R.drawable.spr_vfx_drop_leaf_1 else R.drawable.spr_vfx_drop_leaf_2
+            color.red > 0.82f && color.green > 0.72f && color.blue < 0.50f ->
+                if (f == 0) R.drawable.spr_vfx_drop_gold_1 else R.drawable.spr_vfx_drop_gold_2
+            color.red > 0.75f && color.green > 0.32f && color.blue < 0.40f ->
+                if (f == 0) R.drawable.spr_vfx_drop_flame_1 else R.drawable.spr_vfx_drop_flame_2
+            color.red in 0.35f..0.75f && color.green in 0.22f..0.60f && color.blue < 0.40f ->
+                if (f == 0) R.drawable.spr_vfx_drop_wood_1 else R.drawable.spr_vfx_drop_wood_2
+            else ->
+                if (f == 0) R.drawable.spr_vfx_drop_silver_1 else R.drawable.spr_vfx_drop_silver_2
+        }
+    }
+
+    private fun shockwaveFramesFor(color: Color): IntArray = when {
+        color.red > 0.72f && color.green < 0.35f -> SHOCK_CRIMSON_FRAMES
+        color.green > 0.60f && color.red < 0.45f -> SHOCK_JADE_FRAMES
+        color.blue > 0.75f && color.red < 0.65f -> SHOCK_WIND_FRAMES
+        color.red > 0.70f && color.green > 0.45f && color.blue < 0.50f -> SHOCK_EARTH_FRAMES
+        else -> SHOCK_SILVER_FRAMES
+    }
+
     private fun DrawScope.drawVfxGlow(
         resources: Resources,
         cx: Float,
@@ -782,7 +892,7 @@ object StageRenderer {
         alpha: Float
     ) {
         if (alpha <= 0.01f) return
-        val bmp = BitmapBank.get(resources, R.drawable.spr_vfx_glow_blob, 256) ?: return
+        val bmp = BitmapBank.get(resources, glowResFor(color), 256) ?: return
         val w = (radiusX * 2f).roundToInt().coerceAtLeast(2)
         val h = (radiusY * 2f).roundToInt().coerceAtLeast(2)
         drawImage(
@@ -790,7 +900,6 @@ object StageRenderer {
             dstOffset = IntOffset((cx - radiusX).roundToInt(), (cy - radiusY).roundToInt()),
             dstSize = IntSize(w, h),
             alpha = alpha.coerceIn(0f, 1f),
-            colorFilter = ColorFilter.tint(color.copy(alpha = 1f), BlendMode.Modulate),
             filterQuality = FilterQuality.Medium
         )
     }
@@ -812,37 +921,19 @@ object StageRenderer {
         height: Float,
         color: Color,
         alpha: Float,
-        angleDeg: Float = 0f
+        frameIdx: Int = 0
     ) {
         if (alpha <= 0.01f) return
-        val bmp = BitmapBank.get(resources, R.drawable.spr_vfx_ember_drop, 128) ?: return
+        val bmp = BitmapBank.get(resources, dropResFor(color, frameIdx), 128) ?: return
         val w = width.roundToInt().coerceAtLeast(2)
         val h = height.roundToInt().coerceAtLeast(2)
-        val cf = ColorFilter.tint(color.copy(alpha = 1f), BlendMode.Modulate)
-        if (angleDeg != 0f) {
-            withTransform({
-                translate(left = cx, top = cy)
-                rotate(degrees = angleDeg, pivot = Offset.Zero)
-            }) {
-                drawImage(
-                    image = bmp,
-                    dstOffset = IntOffset(-w / 2, -h / 2),
-                    dstSize = IntSize(w, h),
-                    alpha = alpha.coerceIn(0f, 1f),
-                    colorFilter = cf,
-                    filterQuality = FilterQuality.Medium
-                )
-            }
-        } else {
-            drawImage(
-                image = bmp,
-                dstOffset = IntOffset((cx - w * 0.5f).roundToInt(), (cy - h * 0.5f).roundToInt()),
-                dstSize = IntSize(w, h),
-                alpha = alpha.coerceIn(0f, 1f),
-                colorFilter = cf,
-                filterQuality = FilterQuality.Medium
-            )
-        }
+        drawImage(
+            image = bmp,
+            dstOffset = IntOffset((cx - w * 0.5f).roundToInt(), (cy - h * 0.5f).roundToInt()),
+            dstSize = IntSize(w, h),
+            alpha = alpha.coerceIn(0f, 1f),
+            filterQuality = FilterQuality.Medium
+        )
     }
 
     private fun DrawScope.drawSwordSlashArc(engine: GameEngine, resources: Resources) {
@@ -851,32 +942,22 @@ object StageRenderer {
         val right = engine.slashArcFacingRight
         val dir = if (right) 1f else -1f
         val isHeavy = engine.slashArcStep == 3
-        val slashBmp = BitmapBank.get(resources, R.drawable.spr_vfx_slash_arc, 512)
+        val frames = if (engine.slashArcStep == 2) SLASH_UP_FRAMES else SLASH_DOWN_FRAMES
+        val frameRes = frames[(progress * 4f).toInt().coerceIn(0, 3)]
+        val slashBmp = BitmapBank.get(resources, frameRes, 512)
         val cx = engine.heroX + dir * (if (isHeavy) 46f else 36f)
         val cy = engine.heroY - 68f
         if (slashBmp != null) {
-            val baseSize = if (isHeavy) 268f else 206f
-            val scaleUp = 0.84f + 0.30f * (progress * 1.8f).coerceAtMost(1f)
-            val sz = baseSize * scaleUp
-            val flipY = engine.slashArcStep == 2
-            val tilt = when (engine.slashArcStep) {
-                2 -> 18f - progress * 38f
-                3 -> -26f + progress * 48f
-                else -> -20f + progress * 36f
-            }
-            withTransform({
-                translate(left = cx, top = cy)
-                scale(scaleX = if (right) 1f else -1f, scaleY = if (flipY) -1f else 1f, pivot = Offset.Zero)
-                rotate(degrees = tilt, pivot = Offset.Zero)
-            }) {
-                drawImage(
-                    image = slashBmp,
-                    dstOffset = IntOffset((-sz * 0.5f).roundToInt(), (-sz * 0.5f).roundToInt()),
-                    dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                    alpha = alpha,
-                    filterQuality = FilterQuality.Medium
-                )
-            }
+            val sz = if (isHeavy) 244f else 198f
+            drawAnchoredSprite(
+                bmp = slashBmp,
+                footX = cx,
+                footY = cy + sz * 0.5f,
+                targetHeight = sz,
+                flipHorizontal = !right,
+                alpha = alpha,
+                tint = null
+            )
         }
     }
 
@@ -885,12 +966,7 @@ object StageRenderer {
             PlatformStyle.GOTHIC_CASTLE -> {
                 for (i in 0..2) {
                     val x = size.width * (0.20f + i * 0.30f) + sin(time * 0.4f + i) * 18f
-                    withTransform({
-                        translate(left = x, top = size.height * 0.42f)
-                        rotate(degrees = 16f, pivot = Offset.Zero)
-                    }) {
-                        drawVfxGlow(resources, 0f, 0f, size.width * 0.09f, size.height * 0.65f, Color(0xFFE2E8F0), 0.08f)
-                    }
+                    drawVfxGlow(resources, x, size.height * 0.42f, size.width * 0.09f, size.height * 0.65f, Color(0xFFE2E8F0), 0.08f)
                 }
             }
             PlatformStyle.FLOATING_ISLAND -> {
@@ -932,7 +1008,7 @@ object StageRenderer {
             topLeft = Offset(camX - 40f, groundY - 95f),
             size = Size(viewW + 80f, 108f)
         )
-        // Soft painted fog wisps using spr_vfx_glow_blob
+        // Soft pre-baked mist wisps
         for (i in 0..4) {
             val wx = camX + (((i * 320f - time * (22f + i * 5f)) % (viewW + 260f)) + (viewW + 260f)) % (viewW + 260f) - 130f
             val wy = groundY - 12f - (i % 2) * 18f
@@ -944,18 +1020,29 @@ object StageRenderer {
         val count = if (style == PlatformStyle.FLOATING_ISLAND) 28 else 18
         for (i in 0 until count) {
             val seed = i * 137.5f
+            val fIdx = (((time * 7f).toInt() + i) and 1)
             when (style) {
                 PlatformStyle.FLOATING_ISLAND -> {
                     val x = ((seed * 7f - time * 420f) % (size.width + 120f) + size.width + 120f) % (size.width + 120f) - 60f
                     val y = ((seed * 11f + time * 860f) % (size.height + 80f)) - 40f
-                    drawEmberDrop(resources, x, y, 4.5f, 24f, Color(0xFFE2E8F0), 0.36f, angleDeg = 22f)
+                    val rainRes = if (fIdx == 0) R.drawable.spr_vfx_drop_rain_1 else R.drawable.spr_vfx_drop_rain_2
+                    val rainBmp = BitmapBank.get(resources, rainRes, 128)
+                    if (rainBmp != null) {
+                        drawImage(
+                            image = rainBmp,
+                            dstOffset = IntOffset((x - 9f).roundToInt(), (y - 12f).roundToInt()),
+                            dstSize = IntSize(18, 24),
+                            alpha = 0.42f,
+                            filterQuality = FilterQuality.Low
+                        )
+                    }
                 }
                 PlatformStyle.BASALT_VOLCANO -> {
                     val x = ((seed * 9f + sin(time * 2f + i) * 32f) % size.width + size.width) % size.width
                     val y = size.height - ((seed * 13f + time * (75f + (i % 5) * 18f)) % (size.height + 40f))
                     val c = if (i % 3 == 0) Color(0xFFFEF08A) else Color(0xFFF97316)
                     val r = 7f + (i % 3) * 3f
-                    drawEmberDrop(resources, x, y, r, r * 1.3f, c, 0.72f, 0f)
+                    drawEmberDrop(resources, x, y, r, r * 1.3f, c, 0.72f, fIdx)
                 }
                 PlatformStyle.SANDSTONE_INDIA -> {
                     val x = ((seed * 11f + time * (18f + (i % 4) * 6f)) % size.width)
@@ -974,24 +1061,40 @@ object StageRenderer {
         }
     }
 
-    private fun heroBitmapFor(anim: HeroAnim, resources: Resources): ImageBitmap? {
-        val resId = when (anim) {
-            HeroAnim.IDLE -> R.drawable.spr_hero_idle
-            HeroAnim.RUN1 -> R.drawable.spr_hero_run1
-            HeroAnim.RUN2 -> R.drawable.spr_hero_run2
-            HeroAnim.RUN3 -> R.drawable.spr_hero_run3
-            HeroAnim.RUN4 -> R.drawable.spr_hero_run4
-            HeroAnim.RUN5 -> R.drawable.spr_hero_run5
-            HeroAnim.RUN6 -> R.drawable.spr_hero_run6
-            HeroAnim.SLASH1 -> R.drawable.spr_hero_slash1
-            HeroAnim.SLASH2 -> R.drawable.spr_hero_slash2
-            HeroAnim.JUMP -> R.drawable.spr_hero_jump
-            HeroAnim.GUARD -> R.drawable.spr_hero_guard
-            HeroAnim.DASH -> R.drawable.spr_hero_dash
-            HeroAnim.ABSORB -> R.drawable.spr_hero_absorb
-        }
-        return BitmapBank.get(resources, resId, 512)
+    @DrawableRes
+    internal fun heroDrawableRes(anim: HeroAnim): Int = when (anim) {
+        HeroAnim.IDLE -> R.drawable.spr_hero_idle
+        HeroAnim.IDLE2 -> R.drawable.spr_hero_idle2
+        HeroAnim.IDLE3 -> R.drawable.spr_hero_idle3
+        HeroAnim.RUN1 -> R.drawable.spr_hero_run1
+        HeroAnim.RUN2 -> R.drawable.spr_hero_run2
+        HeroAnim.RUN3 -> R.drawable.spr_hero_run3
+        HeroAnim.RUN4 -> R.drawable.spr_hero_run4
+        HeroAnim.RUN5 -> R.drawable.spr_hero_run5
+        HeroAnim.RUN6 -> R.drawable.spr_hero_run6
+        HeroAnim.CROUCH1 -> R.drawable.spr_hero_crouch1
+        HeroAnim.CROUCH2 -> R.drawable.spr_hero_crouch2
+        HeroAnim.SLASH1 -> R.drawable.spr_hero_slash1
+        HeroAnim.SLASH1B -> R.drawable.spr_hero_slash1b
+        HeroAnim.SLASH2 -> R.drawable.spr_hero_slash2
+        HeroAnim.SLASH2B -> R.drawable.spr_hero_slash2b
+        HeroAnim.SLASH3A -> R.drawable.spr_hero_slash3a
+        HeroAnim.SLASH3B -> R.drawable.spr_hero_slash3b
+        HeroAnim.JUMP1 -> R.drawable.spr_hero_jump1
+        HeroAnim.JUMP2 -> R.drawable.spr_hero_jump2
+        HeroAnim.JUMP3 -> R.drawable.spr_hero_jump3
+        HeroAnim.FALL1 -> R.drawable.spr_hero_fall1
+        HeroAnim.GUARD -> R.drawable.spr_hero_guard
+        HeroAnim.GUARD2 -> R.drawable.spr_hero_guard2
+        HeroAnim.DASH -> R.drawable.spr_hero_dash
+        HeroAnim.DASH2 -> R.drawable.spr_hero_dash2
+        HeroAnim.ABSORB -> R.drawable.spr_hero_absorb
+        HeroAnim.ABSORB2 -> R.drawable.spr_hero_absorb2
+        HeroAnim.ABSORB3 -> R.drawable.spr_hero_absorb3
     }
+
+    private fun heroBitmapFor(anim: HeroAnim, resources: Resources): ImageBitmap? =
+        BitmapBank.get(resources, heroDrawableRes(anim), 512)
 
     private fun DrawScope.drawAnchoredSprite(
         bmp: ImageBitmap,
@@ -1156,8 +1259,9 @@ object StageRenderer {
         )
 
         if (style == PlatformStyle.STONE_CHINA || style == PlatformStyle.FLOATING_ISLAND) {
-            val grassBmp = BitmapBank.get(resources, R.drawable.spr_prop_grass, 512)
-            if (grassBmp != null) {
+            val grass1 = BitmapBank.get(resources, R.drawable.spr_prop_grass, 512)
+            val grass2 = BitmapBank.get(resources, R.drawable.spr_prop_grass2, 512)
+            if (grass1 != null) {
                 val spacing = 112f
                 val firstT = (startX / spacing).toInt()
                 val lastT = (endX / spacing).toInt()
@@ -1165,21 +1269,18 @@ object StageRenderer {
                     val gx = ti * spacing + sin(ti * 3.1f) * 24f
                     if (gx < 16f || gx > engine.stage.worldWidth - 16f) continue
                     val gy = engine.stage.groundYAt(gx)
-                    val swayDeg = sin(engine.time * 2.4f + ti * 0.9f) * 3.2f
+                    val swayPhase = ((engine.time * 2.8f + ti * 0.9f).toInt() and 1) == 1
+                    val grassBmp = if (swayPhase && grass2 != null) grass2 else grass1
                     val h = 22f + (ti and 3) * 5f
-                    withTransform({
-                        rotate(swayDeg, pivot = Offset(gx, gy + 4f))
-                    }) {
-                        drawAnchoredSprite(
-                            bmp = grassBmp,
-                            footX = gx,
-                            footY = gy + 6f,
-                            targetHeight = h,
-                            flipHorizontal = (ti and 1) == 1,
-                            alpha = 0.88f,
-                            tint = if (style == PlatformStyle.FLOATING_ISLAND) Color(0x382C6658) else null
-                        )
-                    }
+                    drawAnchoredSprite(
+                        bmp = grassBmp,
+                        footX = gx,
+                        footY = gy + 6f,
+                        targetHeight = h,
+                        flipHorizontal = (ti and 1) == 1,
+                        alpha = 0.88f,
+                        tint = if (style == PlatformStyle.FLOATING_ISLAND) Color(0x382C6658) else null
+                    )
                 }
             }
         }
@@ -1188,12 +1289,13 @@ object StageRenderer {
     private fun DrawScope.drawBreakableProp(pr: ActiveProp, time: Float, resources: Resources) {
         val x = pr.x
         val y = pr.y
-        val (resId, targetH, swayAmp) = when (pr.kind) {
-            BreakableKind.TALL_GRASS -> Triple(R.drawable.spr_prop_grass, 44f, 4.2f)
-            BreakableKind.BUSH -> Triple(R.drawable.spr_prop_bush, 50f, 2.2f)
-            BreakableKind.WOOD_CRATE -> Triple(R.drawable.spr_prop_crate, 44f, 0f)
-            BreakableKind.CLAY_POT -> Triple(R.drawable.spr_prop_pot, 44f, 0f)
-            BreakableKind.EMBER_CRYSTAL -> Triple(R.drawable.spr_prop_crystal, 52f, 0f)
+        val windPhase = (((time * 2.8f + x * 0.04f).toInt()) and 1) == 1
+        val (resId, targetH) = when (pr.kind) {
+            BreakableKind.TALL_GRASS -> (if (windPhase) R.drawable.spr_prop_grass2 else R.drawable.spr_prop_grass) to 44f
+            BreakableKind.BUSH -> (if (windPhase) R.drawable.spr_prop_bush2 else R.drawable.spr_prop_bush) to 50f
+            BreakableKind.WOOD_CRATE -> R.drawable.spr_prop_crate to 44f
+            BreakableKind.CLAY_POT -> R.drawable.spr_prop_pot to 44f
+            BreakableKind.EMBER_CRYSTAL -> R.drawable.spr_prop_crystal to 52f
         }
         drawContactShadow(resources, x, y, 48f, 12f, 0.56f)
 
@@ -1203,30 +1305,16 @@ object StageRenderer {
         }
 
         val bmp = BitmapBank.get(resources, resId, 512) ?: return
-        val swayDeg = if (swayAmp > 0f) sin(time * 2.8f + x * 0.04f) * swayAmp else 0f
-        if (swayAmp > 0f) {
-            withTransform({ rotate(swayDeg, pivot = Offset(x, y)) }) {
-                drawAnchoredSprite(
-                    bmp = bmp,
-                    footX = x,
-                    footY = y + 3f,
-                    targetHeight = targetH,
-                    flipHorizontal = ((x.toInt() / 37) and 1) == 1,
-                    alpha = 1f,
-                    tint = null
-                )
-            }
-        } else {
-            drawAnchoredSprite(
-                bmp = bmp,
-                footX = x,
-                footY = y + 2f,
-                targetHeight = targetH,
-                flipHorizontal = false,
-                alpha = 1f,
-                tint = null
-            )
-        }
+        val canFlip = pr.kind == BreakableKind.TALL_GRASS || pr.kind == BreakableKind.BUSH
+        drawAnchoredSprite(
+            bmp = bmp,
+            footX = x,
+            footY = y + 3f,
+            targetHeight = targetH,
+            flipHorizontal = canFlip && ((x.toInt() / 37) and 1) == 1,
+            alpha = 1f,
+            tint = null
+        )
     }
 
     private fun DrawScope.drawCrystalSwitch(sw: ActiveSwitch, time: Float, resources: Resources) {
@@ -1249,15 +1337,15 @@ object StageRenderer {
             )
         }
         if (sw.pulseTimer > 0f) {
-            val shockBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shockwave, 512)
+            val p = 1f - (sw.pulseTimer / 0.8f).coerceIn(0f, 1f)
+            val shockBmp = BitmapBank.get(resources, SHOCK_JADE_FRAMES[(p * 3f).toInt().coerceIn(0, 2)], 512)
             if (shockBmp != null) {
-                val sz = 60f + (1f - sw.pulseTimer / 0.8f) * 160f
+                val sz = 186f
                 drawImage(
                     image = shockBmp,
                     dstOffset = IntOffset((x - sz * 0.5f).roundToInt(), (y - 6f - sz * 0.5f).roundToInt()),
                     dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
                     alpha = sw.pulseTimer.coerceIn(0f, 1f),
-                    colorFilter = ColorFilter.tint(Color(0xFF22C55E), BlendMode.Modulate),
                     filterQuality = FilterQuality.Medium
                 )
             }
@@ -1280,10 +1368,10 @@ object StageRenderer {
             tint = if (ped.activated) Color(0x5522C55E) else null
         )
         if (ped.glowTimer > 0f) {
-            val shockBmp = BitmapBank.get(resources, R.drawable.spr_vfx_shockwave, 512)
+            val p = 1f - (ped.glowTimer / 1.2f).coerceIn(0f, 1f)
+            val shockBmp = BitmapBank.get(resources, SHOCK_SILVER_FRAMES[(p * 3f).toInt().coerceIn(0, 2)], 512)
             if (shockBmp != null) {
-                val p = 1f - (ped.glowTimer / 1.2f).coerceIn(0f, 1f)
-                val sz = 68f + p * 180f
+                val sz = 198f
                 drawImage(
                     image = shockBmp,
                     dstOffset = IntOffset((ped.x - sz * 0.5f).roundToInt(), (ped.y - 34f - sz * 0.5f).roundToInt()),
@@ -1472,12 +1560,12 @@ object StageRenderer {
             )
         }
         if (unlocked) {
-            // Orbiting painted silver rune wisps around the unlocked exit portal
+            // Orbiting pre-baked silver rune wisps around the unlocked exit portal
             for (i in 0..3) {
                 val ang = time * 2.6f + i * 1.57f
                 val sx = x + cos(ang) * 44f
                 val sy = cy + sin(ang) * 58f
-                drawEmberDrop(resources, sx, sy, 12f, 15f, Color(0xFFF8FAFC), 0.90f, ang * 57.3f)
+                drawEmberDrop(resources, sx, sy, 12f, 15f, Color(0xFFF8FAFC), 0.90f, ((time * 6f).toInt() + i) and 1)
             }
         }
         val nc = drawContext.canvas.nativeCanvas
@@ -1489,7 +1577,8 @@ object StageRenderer {
     private fun DrawScope.drawProjectile(pr: ActiveProjectile, resources: Resources) {
         when (pr.kind) {
             ProjectileKind.SHADOW_WAVE -> {
-                val bmp = BitmapBank.get(resources, R.drawable.spr_proj_shadow_wave, 512)
+                val idx = ((abs(pr.life) * 12f).toInt() % SHADOW_WAVE_FRAMES.size + SHADOW_WAVE_FRAMES.size) % SHADOW_WAVE_FRAMES.size
+                val bmp = BitmapBank.get(resources, SHADOW_WAVE_FRAMES[idx], 512)
                 if (bmp != null) {
                     val h = pr.radius * 2.9f
                     drawAnchoredSprite(
@@ -1504,26 +1593,29 @@ object StageRenderer {
                 }
             }
             ProjectileKind.STORM_WHEEL -> {
-                val bmp = BitmapBank.get(resources, R.drawable.spr_proj_storm_wheel, 512)
-                val sz = pr.radius * 2.6f
+                val idx = ((abs(pr.life) * 16f).toInt() % STORM_WHEEL_FRAMES.size + STORM_WHEEL_FRAMES.size) % STORM_WHEEL_FRAMES.size
+                val bmp = BitmapBank.get(resources, STORM_WHEEL_FRAMES[idx], 512)
+                val sz = pr.radius * 2.75f
                 drawVfxGlow(resources, pr.x, pr.y, pr.radius * 1.4f, Color(0xFFBAE6FD), 0.44f)
                 if (bmp != null) {
-                    withTransform({
-                        translate(left = pr.x, top = pr.y)
-                        rotate(degrees = pr.angle * 57.3f, pivot = Offset.Zero)
-                    }) {
-                        drawImage(
-                            image = bmp,
-                            dstOffset = IntOffset((-sz * 0.5f).roundToInt(), (-sz * 0.5f).roundToInt()),
-                            dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
-                            alpha = 0.98f,
-                            filterQuality = FilterQuality.Medium
-                        )
-                    }
+                    drawImage(
+                        image = bmp,
+                        dstOffset = IntOffset((pr.x - sz * 0.5f).roundToInt(), (pr.y - sz * 0.5f).roundToInt()),
+                        dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
+                        alpha = 0.98f,
+                        filterQuality = FilterQuality.Medium
+                    )
                 }
             }
             else -> {
-                val bmp = BitmapBank.get(resources, R.drawable.spr_proj_orb, 256)
+                val frames = when (pr.kind) {
+                    ProjectileKind.WIND_BOLT -> WIND_BOLT_FRAMES
+                    ProjectileKind.FLAME_WAVE -> FLAME_WAVE_FRAMES
+                    ProjectileKind.LIGHTNING_ARC -> LIGHTNING_ARC_FRAMES
+                    else -> MAGE_ORB_FRAMES
+                }
+                val idx = ((abs(pr.life) * 12f).toInt() % frames.size + frames.size) % frames.size
+                val bmp = BitmapBank.get(resources, frames[idx], 256)
                 val sz = pr.radius * 2.7f
                 drawVfxGlow(resources, pr.x, pr.y, pr.radius * 1.6f, pr.color, 0.45f)
                 if (bmp != null) {
@@ -1532,7 +1624,6 @@ object StageRenderer {
                         dstOffset = IntOffset((pr.x - sz * 0.5f).roundToInt(), (pr.y - sz * 0.5f).roundToInt()),
                         dstSize = IntSize(sz.roundToInt(), sz.roundToInt()),
                         alpha = 0.96f,
-                        colorFilter = ColorFilter.tint(pr.color.copy(alpha = 1f), BlendMode.Modulate),
                         filterQuality = FilterQuality.Medium
                     )
                 }

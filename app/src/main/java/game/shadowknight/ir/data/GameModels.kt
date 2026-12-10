@@ -196,7 +196,12 @@ enum class EnemyKind(
     val spriteFacesRight: Boolean,
     @DrawableRes val spriteRes: Int,
     @DrawableRes val spriteRes2: Int = spriteRes,
-    @DrawableRes val portraitRes: Int = spriteRes
+    @DrawableRes val portraitRes: Int = spriteRes,
+    val idleFrames: List<Int> = listOf(spriteRes),
+    val moveFrames: List<Int> = listOf(spriteRes, spriteRes2),
+    val telegraphFrames: List<Int> = listOf(spriteRes2),
+    val attackFrames: List<Int> = listOf(spriteRes2),
+    val dodgeFrames: List<Int> = listOf(spriteRes)
 ) {
     GUARD(
         nameFa = "نگهبان فاسد",
@@ -210,7 +215,12 @@ enum class EnemyKind(
         height = 104f,
         spriteFacesRight = true,
         spriteRes = R.drawable.spr_enemy_guard,
-        spriteRes2 = R.drawable.spr_enemy_guard2
+        spriteRes2 = R.drawable.spr_enemy_guard2,
+        idleFrames = listOf(R.drawable.spr_enemy_guard),
+        moveFrames = listOf(R.drawable.spr_enemy_guard, R.drawable.spr_enemy_guard2),
+        telegraphFrames = listOf(R.drawable.spr_enemy_guard, R.drawable.spr_enemy_guard2),
+        attackFrames = listOf(R.drawable.spr_enemy_guard2),
+        dodgeFrames = listOf(R.drawable.spr_enemy_guard)
     ),
     MAGE(
         nameFa = "ساحر تاریک",
@@ -224,7 +234,12 @@ enum class EnemyKind(
         height = 108f,
         spriteFacesRight = true,
         spriteRes = R.drawable.spr_enemy_mage,
-        spriteRes2 = R.drawable.spr_enemy_mage2
+        spriteRes2 = R.drawable.spr_enemy_mage2,
+        idleFrames = listOf(R.drawable.spr_enemy_mage, R.drawable.spr_enemy_mage3),
+        moveFrames = listOf(R.drawable.spr_enemy_mage, R.drawable.spr_enemy_mage3),
+        telegraphFrames = listOf(R.drawable.spr_enemy_mage4, R.drawable.spr_enemy_mage2),
+        attackFrames = listOf(R.drawable.spr_enemy_mage2, R.drawable.spr_enemy_mage5),
+        dodgeFrames = listOf(R.drawable.spr_enemy_mage6)
     ),
     BAT(
         nameFa = "خفاش سایه",
@@ -238,7 +253,12 @@ enum class EnemyKind(
         height = 64f,
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_enemy_bat,
-        spriteRes2 = R.drawable.spr_enemy_bat2
+        spriteRes2 = R.drawable.spr_enemy_bat2,
+        idleFrames = listOf(R.drawable.spr_enemy_bat, R.drawable.spr_enemy_bat2),
+        moveFrames = listOf(R.drawable.spr_enemy_bat, R.drawable.spr_enemy_bat2),
+        telegraphFrames = listOf(R.drawable.spr_enemy_bat2),
+        attackFrames = listOf(R.drawable.spr_enemy_bat2, R.drawable.spr_enemy_bat),
+        dodgeFrames = listOf(R.drawable.spr_enemy_bat2)
     ),
     SPIDER(
         nameFa = "عنکبوت غار",
@@ -252,7 +272,12 @@ enum class EnemyKind(
         height = 68f,
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_enemy_spider,
-        spriteRes2 = R.drawable.spr_enemy_spider2
+        spriteRes2 = R.drawable.spr_enemy_spider2,
+        idleFrames = listOf(R.drawable.spr_enemy_spider),
+        moveFrames = listOf(R.drawable.spr_enemy_spider, R.drawable.spr_enemy_spider2),
+        telegraphFrames = listOf(R.drawable.spr_enemy_spider2),
+        attackFrames = listOf(R.drawable.spr_enemy_spider2),
+        dodgeFrames = listOf(R.drawable.spr_enemy_spider)
     ),
     ASSASSIN(
         nameFa = "قاتل سایه‌رو",
@@ -266,7 +291,12 @@ enum class EnemyKind(
         height = 108f,
         spriteFacesRight = true,
         spriteRes = R.drawable.spr_enemy_assassin,
-        spriteRes2 = R.drawable.spr_enemy_assassin2
+        spriteRes2 = R.drawable.spr_enemy_assassin2,
+        idleFrames = listOf(R.drawable.spr_enemy_assassin),
+        moveFrames = listOf(R.drawable.spr_enemy_assassin, R.drawable.spr_enemy_assassin2),
+        telegraphFrames = listOf(R.drawable.spr_enemy_assassin, R.drawable.spr_enemy_assassin2),
+        attackFrames = listOf(R.drawable.spr_enemy_assassin2),
+        dodgeFrames = listOf(R.drawable.spr_enemy_assassin)
     ),
     BRUTE(
         nameFa = "غول سپرآهنین",
@@ -280,7 +310,12 @@ enum class EnemyKind(
         height = 132f,
         spriteFacesRight = true,
         spriteRes = R.drawable.spr_enemy_brute,
-        spriteRes2 = R.drawable.spr_enemy_brute2
+        spriteRes2 = R.drawable.spr_enemy_brute2,
+        idleFrames = listOf(R.drawable.spr_enemy_brute, R.drawable.spr_enemy_brute6),
+        moveFrames = listOf(R.drawable.spr_enemy_brute, R.drawable.spr_enemy_brute3, R.drawable.spr_enemy_brute6, R.drawable.spr_enemy_brute3),
+        telegraphFrames = listOf(R.drawable.spr_enemy_brute4, R.drawable.spr_enemy_brute2),
+        attackFrames = listOf(R.drawable.spr_enemy_brute2, R.drawable.spr_enemy_brute5),
+        dodgeFrames = listOf(R.drawable.spr_enemy_brute6)
     ),
     BOSS_KLAUS(
         nameFa = "کلاوس (همراه وروکا)",
@@ -295,7 +330,12 @@ enum class EnemyKind(
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_boss_klaus,
         spriteRes2 = R.drawable.spr_boss_klaus2,
-        portraitRes = R.drawable.img_port_klaus
+        portraitRes = R.drawable.img_port_klaus,
+        idleFrames = listOf(R.drawable.spr_boss_klaus, R.drawable.spr_boss_klaus3),
+        moveFrames = listOf(R.drawable.spr_boss_klaus, R.drawable.spr_boss_klaus3),
+        telegraphFrames = listOf(R.drawable.spr_boss_klaus4, R.drawable.spr_boss_klaus2),
+        attackFrames = listOf(R.drawable.spr_boss_klaus2, R.drawable.spr_boss_klaus5),
+        dodgeFrames = listOf(R.drawable.spr_boss_klaus6)
     ),
     BOSS_RUKHMINI(
         nameFa = "روخمینی",
@@ -310,7 +350,12 @@ enum class EnemyKind(
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_boss_rukhmini,
         spriteRes2 = R.drawable.spr_boss_rukhmini2,
-        portraitRes = R.drawable.img_port_rukhmini
+        portraitRes = R.drawable.img_port_rukhmini,
+        idleFrames = listOf(R.drawable.spr_boss_rukhmini, R.drawable.spr_boss_rukhmini3),
+        moveFrames = listOf(R.drawable.spr_boss_rukhmini, R.drawable.spr_boss_rukhmini3),
+        telegraphFrames = listOf(R.drawable.spr_boss_rukhmini4, R.drawable.spr_boss_rukhmini2),
+        attackFrames = listOf(R.drawable.spr_boss_rukhmini2, R.drawable.spr_boss_rukhmini5),
+        dodgeFrames = listOf(R.drawable.spr_boss_rukhmini6)
     ),
     BOSS_KYLE(
         nameFa = "کایل",
@@ -325,7 +370,12 @@ enum class EnemyKind(
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_boss_kyle,
         spriteRes2 = R.drawable.spr_boss_kyle2,
-        portraitRes = R.drawable.img_port_kyle
+        portraitRes = R.drawable.img_port_kyle,
+        idleFrames = listOf(R.drawable.spr_boss_kyle, R.drawable.spr_boss_kyle3),
+        moveFrames = listOf(R.drawable.spr_boss_kyle, R.drawable.spr_boss_kyle3),
+        telegraphFrames = listOf(R.drawable.spr_boss_kyle4, R.drawable.spr_boss_kyle2),
+        attackFrames = listOf(R.drawable.spr_boss_kyle2, R.drawable.spr_boss_kyle5),
+        dodgeFrames = listOf(R.drawable.spr_boss_kyle6)
     ),
     BOSS_ALFRED(
         nameFa = "سر آلفرد",
@@ -340,7 +390,12 @@ enum class EnemyKind(
         spriteFacesRight = false,
         spriteRes = R.drawable.spr_boss_alfred,
         spriteRes2 = R.drawable.spr_boss_alfred2,
-        portraitRes = R.drawable.img_port_alfred
+        portraitRes = R.drawable.img_port_alfred,
+        idleFrames = listOf(R.drawable.spr_boss_alfred, R.drawable.spr_boss_alfred3),
+        moveFrames = listOf(R.drawable.spr_boss_alfred, R.drawable.spr_boss_alfred3),
+        telegraphFrames = listOf(R.drawable.spr_boss_alfred4, R.drawable.spr_boss_alfred2),
+        attackFrames = listOf(R.drawable.spr_boss_alfred2, R.drawable.spr_boss_alfred5),
+        dodgeFrames = listOf(R.drawable.spr_boss_alfred6)
     )
 }
 
@@ -510,6 +565,9 @@ data class SaveState(
     val maxHp: Int get() = 140 + vitalityPts * 24 + armorUpgrade * 30 + (level - 1) * 12
     val maxShadow: Float get() = (100 + shadowPts * 16 + (level - 1) * 6).toFloat()
     val swordDamage: Int get() = 34 + strengthPts * 6 + swordUpgrade * 11 + (level - 1) * 3
+    /** Each armor forge tier grants +6% physical & elemental defense (up to 48% damage reduction). */
+    val armorDefensePercent: Int get() = (armorUpgrade * 6).coerceAtMost(48)
+    val armorDamageMult: Float get() = 1f - armorDefensePercent / 100f
 
     /** Deep, long-term RPG progression curve built for weeks of mastery. */
     val expToNextLevel: Int get() = 135 + (level - 1) * 85 + (level - 1) * (level - 1) * 5

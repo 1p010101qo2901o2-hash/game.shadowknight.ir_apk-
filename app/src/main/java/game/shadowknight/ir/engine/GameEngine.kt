@@ -13,14 +13,29 @@ import game.shadowknight.ir.data.SpikeTrapDef
 import game.shadowknight.ir.data.StageDef
 import game.shadowknight.ir.data.BreakableKind
 import kotlin.math.abs
-import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class HeroAnim { IDLE, RUN1, RUN2, RUN3, RUN4, RUN5, RUN6, SLASH1, SLASH2, JUMP, GUARD, DASH, ABSORB }
+enum class HeroAnim {
+    IDLE, IDLE2, IDLE3,
+    RUN1, RUN2, RUN3, RUN4, RUN5, RUN6,
+    CROUCH1, CROUCH2,
+    SLASH1, SLASH1B, SLASH2, SLASH2B, SLASH3A, SLASH3B,
+    JUMP1, JUMP2, JUMP3, FALL1,
+    GUARD, GUARD2,
+    DASH, DASH2,
+    ABSORB, ABSORB2, ABSORB3
+}
+
+private val IDLE_SEQUENCE = arrayOf(
+    HeroAnim.IDLE,
+    HeroAnim.IDLE2,
+    HeroAnim.IDLE3,
+    HeroAnim.IDLE2
+)
 
 private val RUN_SEQUENCE = arrayOf(
     HeroAnim.RUN1,
@@ -320,6 +335,7 @@ class GameEngine(
     var heroMaxShadow: Float = save.maxShadow
     var heroShadow: Float = save.maxShadow
     var heroSwordDamage: Int = save.swordDamage
+    var heroArmorDamageMult: Float = save.armorDamageMult
     var heroPotions: Int = save.potions
     private var potionsUsed = 0
     private var potionsFound = 0
@@ -332,9 +348,6 @@ class GameEngine(
     var heroFacingRight: Boolean = true
     var onGround: Boolean = true
     var onRollingTerrain: Boolean = stage.hasContinuousTerrain
-    var heroScaleX: Float = 1f
-    var heroScaleY: Float = 1f
-    var heroTiltDeg: Float = 0f
     private var lastRunStepIdx: Int = -1
     private var coyoteTimer: Float = 0f
     private var jumpBufferTimer: Float = 0f
@@ -344,6 +357,7 @@ class GameEngine(
     private var runCycle: Float = 0f
     var heroAnim: HeroAnim = HeroAnim.IDLE
     var attackTimer: Float = 0f
+    var attackDurationMax: Float = 0.19f
     private var attackComboStep: Int = 0
     private var comboWindowTimer: Float = 0f
     private var attackHitDone: Boolean = false
@@ -492,6 +506,7 @@ class GameEngine(
         heroMaxShadow = save.maxShadow
         heroShadow = heroShadow.coerceAtMost(heroMaxShadow)
         heroSwordDamage = save.swordDamage
+        heroArmorDamageMult = save.armorDamageMult
         shadowTwinMaxLife = save.shadowTwinDurationSec
         shadowTwinPowerMult = save.shadowTwinPowerMult
         unlockedRelics = save.unlockedRelics
@@ -574,11 +589,6 @@ class GameEngine(
             if (ped.glowTimer > 0f) ped.glowTimer = (ped.glowTimer - dt).coerceAtLeast(0f)
         }
         if (swordAbsorbTimer > 0f) swordAbsorbTimer = (swordAbsorbTimer - dt).coerceAtLeast(0f)
-        // Smoothly relax squash-and-stretch (or hold lowered ready-crouch posture)
-        val targetSx = if (isCrouching) 1.13f else 1f
-        val targetSy = if (isCrouching) 0.77f else 1f
-        heroScaleX += (targetSx - heroScaleX) * (dt * 14f).coerceAtMost(1f)
-        heroScaleY += (targetSy - heroScaleY) * (dt * 14f).coerceAtMost(1f)
 
         // Passive shadow energy regeneration
         heroShadow = (heroShadow + 9.5f * dt).coerceAtMost(heroMaxShadow)
@@ -683,7 +693,8 @@ class GameEngine(
             isGuarding = false
             attackComboStep = if (comboWindowTimer > 0f) (attackComboStep % 3) + 1 else 1
             comboWindowTimer = 0.72f
-            attackTimer = if (attackComboStep == 3) 0.27f else 0.19f
+            attackDurationMax = if (attackComboStep == 3) 0.27f else 0.19f
+            attackTimer = attackDurationMax
             attackCooldown = if (attackComboStep == 3) 0.31f else 0.18f
             attackHitDone = false
             slashArcMax = if (attackComboStep == 3) 0.28f else 0.20f
@@ -717,6 +728,7 @@ class GameEngine(
             if (heroShadow >= SHADOW_WAVE_COST) {
                 heroShadow -= SHADOW_WAVE_COST
                 waveCooldownTimer = 0.85f
+                attackDurationMax = 0.24f
                 attackTimer = 0.24f
                 attackComboStep = 3
                 attackHitDone = true
@@ -821,8 +833,6 @@ class GameEngine(
                 coyoteTimer = 0f
                 jumpBufferTimer = 0f
                 jumpsRemaining = (jumpsRemaining - 1).coerceAtLeast(0)
-                heroScaleX = 0.86f
-                heroScaleY = 1.15f
                 if (isDouble) {
                     spawnRingParticles(heroX, heroY - 12f, Color(0xFFE2E8F0), 10)
                 } else {
@@ -862,33 +872,40 @@ class GameEngine(
             lastRunStepIdx = -1
         }
 
-        // Smooth organic tilt matching rolling hill slope + sprint forward lean
-        val slopeDeg = if (onGround && onRollingTerrain) {
-            (atan(stage.groundSlopeAt(heroX)) * 57.2958f).coerceIn(-16f, 16f)
-        } else 0f
-        val sprintLean = when {
-            dashTimer > 0f -> if (heroFacingRight) 12f else -12f
-            onGround && abs(heroVx) > 40f -> (heroVx / HERO_SPEED) * 5.5f
-            else -> 0f
-        }
-        val targetTilt = (slopeDeg * 0.65f + sprintLean).coerceIn(-18f, 18f)
-        heroTiltDeg += (targetTilt - heroTiltDeg) * (dt * 14f).coerceAtMost(1f)
-
         if (soulAbsorbPoseTimer > 0f) soulAbsorbPoseTimer = (soulAbsorbPoseTimer - dt).coerceAtLeast(0f)
 
-        // Determine smooth frame-based sprite animation
+        // Pure frame-by-frame illustrated animation selection (ZERO code scaling/rotation/squashing)
         heroAnim = when {
-            dashTimer > 0f -> HeroAnim.DASH
-            attackTimer > 0f -> if (attackComboStep == 2 || attackComboStep == 3) HeroAnim.SLASH2 else HeroAnim.SLASH1
-            isGuarding || isCrouching -> HeroAnim.GUARD
-            !onGround -> HeroAnim.JUMP
+            dashTimer > 0f -> {
+                if (dashTimer > DASH_DURATION * 0.52f) HeroAnim.DASH else HeroAnim.DASH2
+            }
+            attackTimer > 0f -> {
+                val p = 1f - (attackTimer / attackDurationMax.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+                when (attackComboStep) {
+                    2 -> if (p < 0.48f) HeroAnim.SLASH2 else HeroAnim.SLASH2B
+                    3 -> if (p < 0.44f) HeroAnim.SLASH3A else HeroAnim.SLASH3B
+                    else -> if (p < 0.48f) HeroAnim.SLASH1 else HeroAnim.SLASH1B
+                }
+            }
+            isCrouching -> if (((time * 4.5f).toInt() and 1) == 0) HeroAnim.CROUCH1 else HeroAnim.CROUCH2
+            isGuarding -> if (((time * 5.0f).toInt() and 1) == 0) HeroAnim.GUARD else HeroAnim.GUARD2
+            !onGround -> when {
+                heroVy < -430f -> HeroAnim.JUMP1
+                heroVy < -115f -> HeroAnim.JUMP2
+                heroVy <= 115f -> HeroAnim.JUMP3
+                else -> HeroAnim.FALL1
+            }
             abs(heroVx) > 36f -> {
                 sfx?.playFootstep()
                 val idx = (runCycle.toInt() % RUN_SEQUENCE.size + RUN_SEQUENCE.size) % RUN_SEQUENCE.size
                 RUN_SEQUENCE[idx]
             }
-            soulAbsorbPoseTimer > 0f || phantomEchoes.isNotEmpty() -> HeroAnim.ABSORB
-            else -> HeroAnim.IDLE
+            soulAbsorbPoseTimer > 0f || phantomEchoes.isNotEmpty() -> when (((time * 7.5f).toInt() % 3)) {
+                0 -> HeroAnim.ABSORB
+                1 -> HeroAnim.ABSORB2
+                else -> HeroAnim.ABSORB3
+            }
+            else -> IDLE_SEQUENCE[((time * 4.2f).toInt() % IDLE_SEQUENCE.size + IDLE_SEQUENCE.size) % IDLE_SEQUENCE.size]
         }
     }
 
@@ -900,6 +917,7 @@ class GameEngine(
 
         when (relic) {
             RelicWeapon.GAUNTLET -> {
+                attackDurationMax = 0.28f
                 attackTimer = 0.28f
                 attackComboStep = 3
                 attackHitDone = true
@@ -927,6 +945,7 @@ class GameEngine(
             }
 
             RelicWeapon.WHIP -> {
+                attackDurationMax = 0.24f
                 attackTimer = 0.24f
                 attackComboStep = 1
                 attackHitDone = true
@@ -989,6 +1008,7 @@ class GameEngine(
             }
 
             RelicWeapon.WHEELS -> {
+                attackDurationMax = 0.2f
                 attackTimer = 0.2f
                 attackComboStep = 1
                 attackHitDone = true
@@ -1051,8 +1071,6 @@ class GameEngine(
                     jumpsRemaining = maxJumps()
                     airDashUsed = false
                     if (!wasOnGround) {
-                        heroScaleX = 1.14f
-                        heroScaleY = 0.87f
                         sfx?.playLand()
                         spawnShadowBurst(heroX, heroY - 2f, 4)
                     }
@@ -1080,8 +1098,6 @@ class GameEngine(
                 safeX = heroX
                 safeY = groundAtHero
                 if (!wasOnGround) {
-                    heroScaleX = 1.15f
-                    heroScaleY = 0.86f
                     sfx?.playLand()
                     spawnShadowBurst(heroX, heroY - 2f, 5)
                 }
@@ -1490,7 +1506,7 @@ class GameEngine(
                 sfx?.playParry()
                 return false
             }
-            val reduced = (rawDamage * 0.30f).toInt().coerceAtLeast(3)
+            val reduced = (rawDamage * 0.30f * heroArmorDamageMult).toInt().coerceAtLeast(2)
             heroHp = (heroHp - reduced).coerceAtLeast(1)
             heroVx = knockVx * 0.45f
             invulnTimer = 0.36f
@@ -1500,7 +1516,7 @@ class GameEngine(
         }
         val crouchMult = if (isCrouching && !bypassGuard) 0.80f else 1.0f
         val wardMult = if (equippedTrinket == ShadowTrinket.IRON_WARD) 0.80f else 1.0f
-        val finalDamage = (rawDamage * crouchMult * wardMult).toInt().coerceAtLeast(3)
+        val finalDamage = (rawDamage * crouchMult * wardMult * heroArmorDamageMult).toInt().coerceAtLeast(3)
         heroHp = (heroHp - finalDamage).coerceAtLeast(0)
         heroVx = if (isCrouching) knockVx * 0.65f else knockVx
         invulnTimer = 0.58f
@@ -2507,7 +2523,7 @@ class GameEngine(
             } else {
                 t.vx = 0f
                 t.facingRight = heroFacingRight
-                t.anim = HeroAnim.IDLE
+                t.anim = IDLE_SEQUENCE[((time * 4.2f).toInt() % IDLE_SEQUENCE.size + IDLE_SEQUENCE.size) % IDLE_SEQUENCE.size]
             }
             val groundY = if (stage.hasContinuousTerrain) stage.groundYAt(t.x) else heroY
             t.y += (groundY - t.y) * (dt * 7.5f).coerceAtMost(1f)
@@ -2564,10 +2580,18 @@ class GameEngine(
         }
 
         t.anim = when {
-            t.slashTimer > 0f -> if (t.slashStep == 1) HeroAnim.SLASH1 else HeroAnim.SLASH2
-            retreating -> HeroAnim.GUARD
+            t.slashTimer > 0f -> {
+                val maxT = if (t.slashStep == 3) 0.24f else 0.19f
+                val p = 1f - (t.slashTimer / maxT).coerceIn(0f, 1f)
+                when (t.slashStep) {
+                    2 -> if (p < 0.48f) HeroAnim.SLASH2 else HeroAnim.SLASH2B
+                    3 -> if (p < 0.44f) HeroAnim.SLASH3A else HeroAnim.SLASH3B
+                    else -> if (p < 0.48f) HeroAnim.SLASH1 else HeroAnim.SLASH1B
+                }
+            }
+            retreating -> HeroAnim.GUARD2
             abs(t.vx) > 32f -> RUN_SEQUENCE[(t.runCycle.toInt() % RUN_SEQUENCE.size + RUN_SEQUENCE.size) % RUN_SEQUENCE.size]
-            else -> HeroAnim.IDLE
+            else -> IDLE_SEQUENCE[((time * 4.2f).toInt() % IDLE_SEQUENCE.size + IDLE_SEQUENCE.size) % IDLE_SEQUENCE.size]
         }
         t.x = t.x.coerceIn(46f, stage.worldWidth - 46f)
     }
